@@ -37,7 +37,8 @@ jobs:
 
       - name: Build debug APK
         run: gradle assembleDebug
-
+      - name: Check APK signing certificate
+        run: gradle :app:signingReport
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
