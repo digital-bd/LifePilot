@@ -46,12 +46,17 @@ jobs:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > app/lifepilot-release.jks
+          test -s app/lifepilot-release.jks
 
       - name: Build signed release APK
         env:
           RELEASE_KEYSTORE_FILE: app/lifepilot-release.jks
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
         run: gradle assembleRelease
+
+      - name: Verify release APK signature
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
