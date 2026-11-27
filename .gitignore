@@ -16,3 +16,6 @@ local.properties
 # Windows
 Thumbs.db
 Desktop.ini
+
+*.jks
+*.keystore
