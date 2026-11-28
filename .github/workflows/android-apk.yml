@@ -36,7 +36,7 @@ jobs:
           gradle-version: "8.13"
 
       - name: Build debug APK
-        run: gradle assembleDebug
+        run: gradle assembleDebug --stacktrace --info
 
       - name: Check APK signing certificate
         run: gradle :app:signingReport
