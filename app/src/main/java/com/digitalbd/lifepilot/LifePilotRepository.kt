@@ -1,0 +1,102 @@
+
+package com.digitalbd.lifepilot
+
+import kotlinx.coroutines.flow.Flow
+
+class LifePilotRepository(
+    private val dao: LifePilotDao
+) {
+
+    // Tasks
+    val allTasks: Flow<List<TaskEntity>> = dao.observeTasks()
+    val taskCount: Flow<Int> = dao.observeTaskCount()
+    val completedTaskCount: Flow<Int> = dao.observeCompletedTaskCount()
+
+    suspend fun insertTask(task: TaskEntity) =
+        dao.insertTask(task)
+
+    suspend fun updateTask(task: TaskEntity) =
+        dao.updateTask(task)
+
+    suspend fun deleteTask(task: TaskEntity) =
+        dao.deleteTask(task)
+
+
+    // Goals
+    val allGoals: Flow<List<GoalEntity>> = dao.observeGoals()
+
+    suspend fun insertGoal(goal: GoalEntity) =
+        dao.insertGoal(goal)
+
+    suspend fun updateGoal(goal: GoalEntity) =
+        dao.updateGoal(goal)
+
+    suspend fun deleteGoal(goal: GoalEntity) =
+        dao.deleteGoal(goal)
+
+
+    // Planner
+    val allPlannerItems: Flow<List<PlannerEntity>> =
+        dao.observePlannerItems()
+
+    suspend fun insertPlannerItem(item: PlannerEntity) =
+        dao.insertPlannerItem(item)
+
+    suspend fun updatePlannerItem(item: PlannerEntity) =
+        dao.updatePlannerItem(item)
+
+    suspend fun deletePlannerItem(item: PlannerEntity) =
+        dao.deletePlannerItem(item)
+
+
+    // Habits
+    val allHabits: Flow<List<HabitEntity>> =
+        dao.observeHabits()
+
+    suspend fun insertHabit(habit: HabitEntity) =
+        dao.insertHabit(habit)
+
+    suspend fun updateHabit(habit: HabitEntity) =
+        dao.updateHabit(habit)
+
+    suspend fun deleteHabit(habit: HabitEntity) =
+        dao.deleteHabit(habit)
+
+
+    // Habit Logs
+    suspend fun insertHabitLog(log: HabitLogEntity) =
+        dao.insertHabitLog(log)
+
+    fun observeHabitLogs(habitId: Int): Flow<List<HabitLogEntity>> =
+        dao.observeHabitLogs(habitId)
+
+
+    // Journal
+    val allJournalEntries: Flow<List<JournalEntity>> =
+        dao.observeJournalEntries()
+
+    suspend fun insertJournalEntry(entry: JournalEntity) =
+        dao.insertJournalEntry(entry)
+
+    suspend fun updateJournalEntry(entry: JournalEntity) =
+        dao.updateJournalEntry(entry)
+
+    suspend fun deleteJournalEntry(entry: JournalEntity) =
+        dao.deleteJournalEntry(entry)
+
+
+    // Focus Sessions
+    val allFocusSessions: Flow<List<FocusSessionEntity>> =
+        dao.observeFocusSessions()
+
+    suspend fun insertFocusSession(session: FocusSessionEntity) =
+        dao.insertFocusSession(session)
+
+
+    // Profile
+    val profile: Flow<ProfileEntity?> =
+        dao.observeProfile()
+
+    suspend fun saveProfile(profile: ProfileEntity) =
+        dao.saveProfile(profile)
+}
