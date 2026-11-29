@@ -52,4 +52,5 @@ dependencies {
     ksp("androidx.room:room-compiler:$roomVersion")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4")
     implementation("androidx.work:work-runtime-ktx:2.11.0")
+    testImplementation("junit:junit:4.13.2")
 }
