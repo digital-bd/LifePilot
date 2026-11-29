@@ -183,7 +183,7 @@ internal object FirebaseCloudBackup {
                     throw IOException("ক্লাউড ব্যাকআপের অংশগুলোর ক্রম সঠিক নয়")
                 }
                 append(document.getString("payload") ?: throw IOException("ব্যাকআপের একটি অংশ খালি"))
-                if (length > 70L * 1024L * 1024L) throw IOException("ক্লাউড ব্যাকআপের আকার সীমা ছাড়িয়েছে")
+                if (length.toLong() > 70L * 1024L * 1024L) throw IOException("ক্লাউড ব্যাকআপের আকার সীমা ছাড়িয়েছে")
             }
         }
 
