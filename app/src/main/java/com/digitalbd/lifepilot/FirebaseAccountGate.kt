@@ -126,7 +126,11 @@ internal fun FirebaseAccountGate(
     fun showVerifiedAccount(account: FirebaseUser) {
         user = account
         verified = account.isEmailVerified
-        if (account.isEmailVerified && profileSyncUid != account.uid) {
+    }
+
+    LaunchedEffect(user?.uid, verified) {
+        val account = user
+        if (account != null && verified && profileSyncUid != account.uid) {
             profileSyncUid = account.uid
             accountProfileLoaded = false
             scope.launch {
@@ -135,10 +139,6 @@ internal fun FirebaseAccountGate(
                 accountProfileLoaded = true
             }
         }
-    }
-
-    LaunchedEffect(user?.uid, verified) {
-        val account = user
         if (account != null && verified && !checkedCloudBackup) {
             checkedCloudBackup = true
             scope.launch {
