@@ -104,6 +104,9 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var details by remember { mutableStateOf("") }
     var editingReminderId by remember { mutableIntStateOf(0) }
     var editingJournalId by remember { mutableIntStateOf(0) }
+    var journalCategory by remember { mutableStateOf("ব্যক্তিগত নোট") }
+    var journalMood by remember { mutableStateOf("") }
+    var journalTags by remember { mutableStateOf("") }
     var editingRoutineId by remember { mutableIntStateOf(0) }
     var editingHabitId by remember { mutableIntStateOf(0) }
     var habitCategory by remember { mutableStateOf("ব্যক্তিগত") }
@@ -289,8 +292,8 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Text(T("জার্নাল","জার্নাল"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                 HorizontalDivider()
 
-                Row { Text(T("জার্নাল","Journal"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";editingJournalId=0;dialog="journal"}){Text(T("+ লেখা","+ Write"))} }
-                Column { journals.forEach { j -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(j.title,color=MaterialTheme.colorScheme.onSurface);Text(j.content);Row { TextButton(onClick={title=j.title;details=j.content;editingJournalId=j.id;dialog="editJournal"}){Text(T("সম্পাদনা","Edit"))};TextButton(onClick={scope.launch{repository.deleteJournalEntry(j)}}){Text(T("মুছুন","Delete"))} }} } } }
+                Row { Text(T("ব্যক্তিগত নোট ও জার্নাল","Personal notes & journal"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";editingJournalId=0;journalCategory="ব্যক্তিগত নোট";journalMood="";journalTags="";dialog="journal"}){Text(T("+ লেখা","+ Write"))} }
+                Column { journals.forEach { j -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(j.title,color=MaterialTheme.colorScheme.onSurface);Text(j.category,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary);Text(j.content);if(j.mood.isNotBlank())Text(T("মনের অবস্থা: ","Mood: ")+j.mood,style=MaterialTheme.typography.bodySmall);if(j.tags.isNotBlank())Text("#"+j.tags.replace(",", " #"),style=MaterialTheme.typography.bodySmall);Row { TextButton(onClick={title=j.title;details=j.content;journalCategory=j.category;journalMood=j.mood;journalTags=j.tags;editingJournalId=j.id;dialog="editJournal"}){Text(T("সম্পাদনা","Edit"))};TextButton(onClick={scope.launch{repository.deleteJournalEntry(j)}}){Text(T("মুছুন","Delete"))} }} } } }
             
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -504,7 +507,11 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 OutlinedTextField(routineTime,{v-> if(v.length<=5) routineTime=v},label={Text(T("সময় (২৪ ঘণ্টা, যেমন 08:30)","Time (24-hour format, e.g. 08:30)"))},singleLine=true)
             }
             if(dialog=="journal"||dialog=="editJournal") {
+                Text(T("নোটের ধরন","Note category"))
+                Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { listOf("ব্যক্তিগত নোট","আইডিয়া","কাজ","পড়াশোনা","স্মরণীয়").forEach { v -> FilterChip(selected=journalCategory==v,onClick={journalCategory=v},label={Text(v)}) } }
                 OutlinedTextField(details,{details=it},label={Text(T("লেখা","Entry"))},minLines=5)
+                OutlinedTextField(journalMood,{journalMood=it},label={Text(T("মনের অবস্থা (ঐচ্ছিক)","Mood (optional)"))},singleLine=true)
+                OutlinedTextField(journalTags,{journalTags=it},label={Text(T("ট্যাগ (কমা দিয়ে আলাদা করুন)","Tags (comma separated)"))},singleLine=true)
             }
             if(dialog=="reminder"||dialog=="editReminder") {
                 OutlinedTextField(reminderDelayMinutes,{reminderDelayMinutes=it.filter{ch->ch.isDigit()}},label={Text(if(dialog=="reminder")T("কত মিনিট পরে","Minutes from now") else T("কত মিনিট পরে নতুন সময়","Minutes until new time"))})
@@ -530,6 +537,9 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             val savedReminderRepeat = reminderRepeatType
             val savedReminderId = editingReminderId
             val savedJournalId = editingJournalId
+            val savedJournalCategory = journalCategory
+            val savedJournalMood = journalMood
+            val savedJournalTags = journalTags
             val savedRoutineId = editingRoutineId
             val savedReviewId = editingReviewId
             val isReviewValid = action == "review" && (savedTitle.isNotBlank() || savedDetails.isNotBlank() || savedGratitude.isNotBlank() || savedTomorrowPriority.isNotBlank() || savedMood.isNotBlank())
@@ -573,10 +583,10 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                             val changed = current.copy(title=savedTitle, message=savedDetails, triggerAt=System.currentTimeMillis()+minutes*60000L, repeatType=savedReminderRepeat, isEnabled=true, isCompleted=false, snoozedUntil=null, updatedAt=System.currentTimeMillis())
                             repository.updateReminder(changed); HubReminderWork.schedule(context, changed)
                         }
-                        "journal" -> repository.insertJournalEntry(JournalEntity(title=savedTitle, content=savedDetails))
+                        "journal" -> repository.insertJournalEntry(JournalEntity(title=savedTitle, content=savedDetails, category=savedJournalCategory, mood=savedJournalMood.trim(), tags=savedJournalTags.trim()))
                         "editJournal" -> {
                             val current = journals.firstOrNull { it.id == savedJournalId } ?: throw IllegalStateException("Journal entry not found")
-                            repository.updateJournalEntry(current.copy(title=savedTitle, content=savedDetails, updatedAt=System.currentTimeMillis()))
+                            repository.updateJournalEntry(current.copy(title=savedTitle, content=savedDetails, category=savedJournalCategory, mood=savedJournalMood.trim(), tags=savedJournalTags.trim(), updatedAt=System.currentTimeMillis()))
                         }
                         "review" -> {
                             val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
