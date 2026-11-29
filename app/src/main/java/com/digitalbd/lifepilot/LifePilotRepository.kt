@@ -95,6 +95,34 @@ class LifePilotRepository(
         dao.insertFocusSession(session)
 
 
+    // Milestones
+    suspend fun insertMilestone(item: MilestoneEntity) = dao.insertMilestone(item)
+    suspend fun updateMilestone(item: MilestoneEntity) = dao.updateMilestone(item)
+    suspend fun deleteMilestone(item: MilestoneEntity) = dao.deleteMilestone(item)
+    fun observeMilestones(goalId: Int): Flow<List<MilestoneEntity>> = dao.observeMilestones(goalId)
+
+    // Routines
+    val allRoutines: Flow<List<RoutineEntity>> = dao.observeRoutines()
+    suspend fun insertRoutine(item: RoutineEntity) = dao.insertRoutine(item)
+    suspend fun updateRoutine(item: RoutineEntity) = dao.updateRoutine(item)
+    suspend fun deleteRoutine(item: RoutineEntity) = dao.deleteRoutine(item)
+
+    // Reminders
+    val allReminders: Flow<List<ReminderEntity>> = dao.observeReminders()
+    suspend fun insertReminder(item: ReminderEntity) = dao.insertReminder(item)
+    suspend fun updateReminder(item: ReminderEntity) = dao.updateReminder(item)
+    suspend fun deleteReminder(item: ReminderEntity) = dao.deleteReminder(item)
+    suspend fun getReminder(id: Int): ReminderEntity? = dao.getReminder(id)
+
+    // Daily reviews
+    val allDailyReviews: Flow<List<DailyReviewEntity>> = dao.observeDailyReviews()
+    suspend fun saveDailyReview(item: DailyReviewEntity) = dao.saveDailyReview(item)
+    suspend fun getDailyReview(localDate: String): DailyReviewEntity? = dao.getDailyReview(localDate)
+
+    // App settings
+    val appSettings: Flow<AppSettingsEntity?> = dao.observeAppSettings()
+    suspend fun saveAppSettings(settings: AppSettingsEntity) = dao.saveAppSettings(settings)
+
     // Profile
     val profile: Flow<ProfileEntity?> =
         dao.observeProfile()
