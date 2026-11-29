@@ -39,6 +39,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     val reviews by repository.allDailyReviews.collectAsState(initial = emptyList())
     val sessions by repository.allFocusSessions.collectAsState(initial = emptyList())
     val profile by repository.profile.collectAsState(initial = null)
+    val settings by repository.appSettings.collectAsState(initial = null)
     var tab by remember { mutableStateOf("অভ্যাস") }
     var dialog by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
@@ -64,7 +65,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
         Text("Life Management",style=MaterialTheme.typography.headlineSmall,color=HubNavy)
         Text("অভ্যাস, রুটিন, রিমাইন্ডার ও ব্যক্তিগত অগ্রগতি")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-            listOf("অভ্যাস","রুটিন","রিমাইন্ডার","জার্নাল","ফোকাস","দিনলিপি","প্রোফাইল").forEach {
+            listOf("অভ্যাস","রুটিন","রিমাইন্ডার","জার্নাল","ফোকাস","দিনলিপি","প্রোফাইল","রিপোর্ট","সেটিংস").forEach {
                 if(tab==it) Button(onClick={tab=it},contentPadding=PaddingValues(7.dp)){Text(it)}
                 else TextButton(onClick={tab=it},contentPadding=PaddingValues(7.dp)){Text(it)}
             }
@@ -102,6 +103,22 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 OutlinedTextField(title,{title=it},label={Text("আপনার নাম")},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(details,{details=it},label={Text("পেশা")},modifier=Modifier.fillMaxWidth())
                 Button(onClick={scope.launch{repository.saveProfile((profile?:ProfileEntity()).copy(name=title,profession=details,updatedAt=System.currentTimeMillis()))}}){Text("সংরক্ষণ")}
+            }
+            "রিপোর্ট" -> {
+                Text("আপনার অগ্রগতির সারাংশ",style=MaterialTheme.typography.titleLarge,color=HubNavy)
+                Card(Modifier.fillMaxWidth().padding(vertical=4.dp)){Column(Modifier.padding(12.dp)){Text("অভ্যাস: "+habits.size);Text("সক্রিয় রুটিন: "+routines.count{it.isActive});Text("রিমাইন্ডার: "+reminders.count{it.isEnabled});Text("জার্নাল লেখা: "+journals.size);Text("দৈনিক পর্যালোচনা: "+reviews.size);Text("সম্পন্ন ফোকাস সেশন: "+sessions.count{it.isCompleted});Text("ফোকাস সময়: "+sessions.filter{it.isCompleted}.sumOf{it.actualDurationSeconds}/60+" মিনিট")}}
+                Text("এগুলো এই ডিভাইসে সংরক্ষিত তথ্যের ভিত্তিতে গণনা করা হয়েছে।")
+            }
+            "সেটিংস" -> {
+                Text("অ্যাপ সেটিংস",style=MaterialTheme.typography.titleLarge,color=HubNavy)
+                Text("ভাষা")
+                Row { listOf("বাংলা","English").forEach { v -> FilterChip(selected=(settings?.language?: "বাংলা")==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(language=v,updatedAt=System.currentTimeMillis()))}},label={Text(v)},modifier=Modifier.padding(end=6.dp)) } }
+                Text("থিম")
+                Row { listOf("system" to "সিস্টেম","light" to "লাইট","dark" to "ডার্ক").forEach { (v,label) -> FilterChip(selected=(settings?.themeMode?: "system")==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(themeMode=v,updatedAt=System.currentTimeMillis()))}},label={Text(label)},modifier=Modifier.padding(end=6.dp)) } }
+                Text("ডিফল্ট রিমাইন্ডার")
+                Row { listOf(5,10,15,30).forEach { v -> FilterChip(selected=(settings?.defaultReminderMinutes?:10)==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(defaultReminderMinutes=v,updatedAt=System.currentTimeMillis()))}},label={Text("$v মিনিট")},modifier=Modifier.padding(end=4.dp)) } }
+                Text("ফোকাস লক্ষ্য: ${settings?.dailyFocusGoalMinutes?:120} মিনিট/দিন")
+                Text("পছন্দগুলো এই ডিভাইসে সংরক্ষিত হচ্ছে।")
             }
         }
     }
