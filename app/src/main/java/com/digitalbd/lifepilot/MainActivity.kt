@@ -71,7 +71,9 @@ class MainActivity : ComponentActivity() {
             )
             CompositionLocalProvider(LocalAppEnglish provides (appSettings?.language == "English")) {
                 MaterialTheme(colorScheme = scheme) {
-                    Surface(Modifier.fillMaxSize(), color = scheme.background) { LifePilotApp(repository, this) }
+                    Surface(Modifier.fillMaxSize(), color = scheme.background) {
+                        FirebaseAccountGate(repository) { LifePilotApp(repository, this) }
+                    }
                 }
             }
         }
