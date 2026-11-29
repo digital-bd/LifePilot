@@ -9,6 +9,7 @@ import android.widget.Toast
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -333,6 +334,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 LazyColumn { items(reviews,key={it.id}) { d -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(d.localDate,color=MaterialTheme.colorScheme.onSurface);Text(T("আজকের ভালো দিক: ","Highlights: ")+d.highlights);Text(T("চ্যালেঞ্জ: ","Challenges: ")+d.challenges);Text(T("কৃতজ্ঞতা: ","Gratitude: ")+d.gratitude);Text(T("আগামীকাল: ","Tomorrow: ")+d.tomorrowPriority);if(d.mood.isNotBlank())Text(T("মনের অবস্থা: ","Mood: ")+d.mood);TextButton(onClick={scope.launch{editingReviewId=d.id;title=d.highlights;details=d.challenges;gratitude=d.gratitude;tomorrowPriority=d.tomorrowPriority;reviewMood=d.mood;dialog="review"}}){Text(T("সম্পাদনা","Edit"))}}} } }
             }
             "প্রোফাইল" -> {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(T("প্রোফাইল","Profile"),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
                 OutlinedTextField(title,{title=it},label={Text(T("আপনার নাম","Your name"))},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(details,{details=it},label={Text(T("পেশা","Profession"))},modifier=Modifier.fillMaxWidth())
@@ -343,6 +345,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Text(T("দৈনিক ফোকাস লক্ষ্য: $profileFocusGoal মিনিট","Daily focus goal: $profileFocusGoal minutes"))
                 Row { listOf(60,90,120,180,240).forEach { m -> FilterChip(selected=profileFocusGoal==m,onClick={profileFocusGoal=m},label={Text("$m")},modifier=Modifier.padding(end=4.dp)) } }
                 Button(onClick={scope.launch{repository.saveProfile((profile?:ProfileEntity()).copy(name=title,profession=details,email=profileEmail,education=profileEducation,dailyWorkHours=profileWorkHours,dailyFocusGoalMinutes=profileFocusGoal,updatedAt=System.currentTimeMillis()))}}){Text(T("সংরক্ষণ","Save"))}
+                }
             }
             "রিপোর্ট" -> {
                 var reportPeriod by remember { mutableStateOf("সপ্তাহ") }
@@ -383,6 +386,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Text(T("সময়ভিত্তিক হিসাব স্থানীয়ভাবে সংরক্ষিত কাজ, অভ্যাস ও ফোকাস সেশনের তথ্য থেকে তৈরি।","Time-based metrics are calculated from tasks, habits and focus sessions stored on this device."))
             }
             "সেটিংস" -> {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(T("অ্যাপ সেটিংস","App settings"),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
                 Text(T("ভাষা","Language"))
                 Row { listOf("বাংলা","English").forEach { v -> FilterChip(selected=(settings?.language?: "বাংলা")==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(language=v,updatedAt=System.currentTimeMillis()))}},label={Text(v)},modifier=Modifier.padding(end=6.dp)) } }
@@ -401,6 +405,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Button(onClick={exportLauncher.launch("LifePilot-backup.json")}, modifier=Modifier.fillMaxWidth()) { Text(T("ব্যাকআপ ফাইল তৈরি করুন","Create backup file")) }
                 OutlinedButton(onClick={restoreLauncher.launch(arrayOf("application/json","text/json"))}, modifier=Modifier.fillMaxWidth()) { Text(T("ব্যাকআপ থেকে পুনরুদ্ধার","Restore from backup")) }
                 Text(T("সতর্কতা: পুনরুদ্ধার করলে বর্তমান Life Management তথ্য ব্যাকআপের তথ্য দিয়ে প্রতিস্থাপিত হবে। আগে বর্তমান তথ্যের ব্যাকআপ রাখুন।","Warning: Restoring replaces current Life Management data with the backup. Back up your current data first."), color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }
