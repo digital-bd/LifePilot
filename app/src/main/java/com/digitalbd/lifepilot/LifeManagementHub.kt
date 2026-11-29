@@ -336,8 +336,11 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                     val name = profileName.trim()
                     if (name.isBlank()) Toast.makeText(context, if (isEnglish) "Enter your name" else "আপনার নাম লিখুন", Toast.LENGTH_SHORT).show()
                     else scope.launch {
-                        runCatching { repository.saveProfile((profile ?: ProfileEntity()).copy(name=name, profession=profileProfession.trim(), email=profileEmail.trim(), education=profileEducation.trim(), dailyWorkHours=profileWorkHours, dailyFocusGoalMinutes=profileFocusGoal, updatedAt=System.currentTimeMillis())) }
-                            .onSuccess { Toast.makeText(context, if (isEnglish) "Profile saved" else "প্রোফাইল সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show() }
+                        runCatching {
+                            val now = System.currentTimeMillis()
+                            repository.saveProfile((profile ?: ProfileEntity()).copy(name=name, profession=profileProfession.trim(), email=profileEmail.trim(), education=profileEducation.trim(), dailyWorkHours=profileWorkHours, dailyFocusGoalMinutes=profileFocusGoal, updatedAt=now))
+                            repository.saveAppSettings((settings ?: AppSettingsEntity()).copy(dailyFocusGoalMinutes=profileFocusGoal, updatedAt=now))
+                        }.onSuccess { Toast.makeText(context, if (isEnglish) "Profile saved" else "প্রোফাইল সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show() }
                             .onFailure { error -> Toast.makeText(context, (if (isEnglish) "Profile save failed: " else "প্রোফাইল সংরক্ষণ হয়নি: ") + (error.message ?: ""), Toast.LENGTH_LONG).show() }
                     }
                 }){Text(T("সংরক্ষণ","Save"))}
