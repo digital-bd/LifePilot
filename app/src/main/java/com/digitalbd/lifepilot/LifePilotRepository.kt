@@ -72,6 +72,9 @@ class LifePilotRepository(
     fun observeHabitLogs(habitId: Int): Flow<List<HabitLogEntity>> =
         dao.observeHabitLogs(habitId)
 
+    suspend fun getHabitLogForDay(habitId: Int, dayStart: Long, dayEnd: Long): HabitLogEntity? =
+        dao.getHabitLogForDay(habitId, dayStart, dayEnd)
+
 
     // Journal
     val allJournalEntries: Flow<List<JournalEntity>> =
