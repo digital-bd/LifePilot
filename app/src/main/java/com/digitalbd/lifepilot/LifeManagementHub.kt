@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -57,7 +59,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         Text("Life Management",style=MaterialTheme.typography.headlineSmall,color=HubNavy)
         Text("অভ্যাস, রুটিন, রিমাইন্ডার ও ব্যক্তিগত অগ্রগতি")
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
             listOf("অভ্যাস","রুটিন","রিমাইন্ডার","জার্নাল","ফোকাস","দিনলিপি","প্রোফাইল").forEach {
                 if(tab==it) Button(onClick={tab=it},contentPadding=PaddingValues(7.dp)){Text(it)}
                 else TextButton(onClick={tab=it},contentPadding=PaddingValues(7.dp)){Text(it)}
@@ -84,7 +86,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Text("ফোকাস টাইমার",style=MaterialTheme.typography.titleLarge,color=HubNavy)
                 Text("%02d:%02d".format(remaining/60000,(remaining%60000)/1000),style=MaterialTheme.typography.displayMedium)
                 Row { listOf(25,45,60).forEach { m -> OutlinedButton(onClick={if(!running){focusMinutes=m;remaining=m*60000L}},modifier=Modifier.padding(end=3.dp)){Text(m.toString()+" মিনিট")} } }
-                Row { Button(onClick={if(!running){endAt=System.currentTimeMillis()+remaining.coerceAtLeast(focusMinutes*60000L);running=true}else running=false}){Text(if(running)"বিরতি" else "শুরু / চালু")};TextButton(onClick={running=false;remaining=0L}){Text("রিসেট")} }
+                Row { Button(onClick={if(!running){if(remaining<=0L) remaining=focusMinutes*60000L;endAt=System.currentTimeMillis()+remaining;running=true}else {remaining=(endAt-System.currentTimeMillis()).coerceAtLeast(0L);running=false}}){Text(if(running)"বিরতি" else if(remaining>0L)"আবার শুরু" else "শুরু")};TextButton(onClick={running=false;remaining=0L;endAt=0L}){Text("রিসেট")} }
                 Text("সম্পন্ন সেশন: "+sessions.count{it.isCompleted})
             }
             "দিনলিপি" -> {
