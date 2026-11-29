@@ -129,7 +129,7 @@ private object HubReminderWork {
     fun cancel(context:Context,id:Int){WorkManager.getInstance(context).cancelUniqueWork("life-reminder-"+id)}
 }
 
-private class HubReminderWorker(context:Context,params:WorkerParameters):CoroutineWorker(context,params) {
+class HubReminderWorker(context:Context,params:WorkerParameters):CoroutineWorker(context,params) {
     override suspend fun doWork():Result {
         val id=inputData.getInt("reminderId",-1);if(id<1)return Result.failure()
         val app=applicationContext as LifePilotApplication
