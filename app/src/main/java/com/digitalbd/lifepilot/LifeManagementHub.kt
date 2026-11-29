@@ -42,6 +42,8 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var dialog by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var details by remember { mutableStateOf("") }
+    var editingReminderId by remember { mutableIntStateOf(0) }
+    var reminderDelayMinutes by remember { mutableStateOf("5") }
     var focusMinutes by remember { mutableIntStateOf(25) }
     var remaining by remember { mutableLongStateOf(0L) }
     var endAt by remember { mutableLongStateOf(0L) }
@@ -75,8 +77,8 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 LazyColumn { items(routines,key={it.id}) { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(r.title,color=HubNavy);Text(r.frequency+" "+r.timeOfDay)};TextButton(onClick={scope.launch{repository.updateRoutine(r.copy(isActive=!r.isActive,updatedAt=System.currentTimeMillis()))}}){Text(if(r.isActive)"বন্ধ" else "চালু")};TextButton(onClick={scope.launch{repository.deleteRoutine(r)}}){Text("মুছুন")}}} } }
             }
             "রিমাইন্ডার" -> {
-                Row { Text("রিমাইন্ডার",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="reminder"}){Text("+ যোগ (৫ মিনিট)") } }
-                LazyColumn { items(reminders,key={it.id}) { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(r.title,color=HubNavy);Text(SimpleDateFormat("dd MMM, hh:mm a",Locale("bn","BD")).format(Date(r.triggerAt)))};TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=!r.isEnabled,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text(if(r.isEnabled)"বন্ধ" else "চালু")};TextButton(onClick={scope.launch{repository.deleteReminder(r);HubReminderWork.cancel(context,r.id)}}){Text("মুছুন")}}} } }
+                Row { Text("রিমাইন্ডার",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";editingReminderId=0;reminderDelayMinutes="5";dialog="reminder"}){Text("+ যোগ") } }
+                LazyColumn { items(reminders,key={it.id}) { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(8.dp)){Text(r.title,color=HubNavy);Text(SimpleDateFormat("dd MMM, hh:mm a",Locale("bn","BD")).format(Date(r.snoozedUntil?:r.triggerAt)));Text("ধরন: "+r.repeatType);Row {TextButton(onClick={title=r.title;details=r.message;editingReminderId=r.id;reminderDelayMinutes="5";dialog="editReminder"}){Text("সম্পাদনা")};TextButton(onClick=scope.launch{val changed=r.copy(isEnabled=!r.isEnabled,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}){Text(if(r.isEnabled)"বন্ধ" else "চালু")};TextButton(onClick=scope.launch{val changed=r.copy(isCompleted=true,isEnabled=false,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.cancel(context,r.id)}){Text("সম্পন্ন")};TextButton(onClick=scope.launch{repository.deleteReminder(r);HubReminderWork.cancel(context,r.id)}){Text("মুছুন")}};Row {listOf(5,10,30).forEach { m -> TextButton(onClick=scope.launch{val changed=r.copy(isEnabled=true,isCompleted=false,snoozedUntil=System.currentTimeMillis()+m*60000L,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}){Text("$m মিনিট পরে")}}}}} } }
             }
             "জার্নাল" -> {
                 Row { Text("জার্নাল",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="journal"}){Text("+ লেখা")} }
@@ -103,14 +105,15 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     }
     if(dialog.isNotEmpty()) AlertDialog(
         onDismissRequest={dialog=""},
-        title={Text(when(dialog){"habit"->"নতুন অভ্যাস";"routine"->"নতুন রুটিন";"reminder"->"নতুন রিমাইন্ডার";"journal"->"জার্নাল লেখা";else->"আজকের পর্যালোচনা"})},
-        text={Column { OutlinedTextField(title,{title=it},label={Text("শিরোনাম")});OutlinedTextField(details,{details=it},label={Text("বিবরণ")},minLines=3) }},
+        title={Text(when(dialog){"habit"->"নতুন অভ্যাস";"routine"->"নতুন রুটিন";"reminder"->"নতুন রিমাইন্ডার";"editReminder"->"রিমাইন্ডার সম্পাদনা";"journal"->"জার্নাল লেখা";else->"আজকের পর্যালোচনা"})},
+        text={Column { OutlinedTextField(title,{title=it},label={Text("শিরোনাম")});OutlinedTextField(details,{details=it},label={Text("বিবরণ")},minLines=3);if(dialog=="reminder"||dialog=="editReminder"){OutlinedTextField(reminderDelayMinutes,{reminderDelayMinutes=it.filter{ch->ch.isDigit()}},label={Text(if(dialog=="reminder")"কত মিনিট পরে" else "কত মিনিট পরে নতুন সময়")});Text("পুনরাবৃত্তি: সম্পাদনার সময় বর্তমান ধরন অপরিবর্তিত থাকবে")}}},
         confirmButton={TextButton(onClick={
             if(title.isNotBlank()) scope.launch {
                 when(dialog) {
                     "habit"->repository.insertHabit(HabitEntity(title=title,description=details))
                     "routine"->repository.insertRoutine(RoutineEntity(title=title,description=details))
-                    "reminder"->{val at=System.currentTimeMillis()+300000L;val item=ReminderEntity(title=title,message=details,triggerAt=at);val id=repository.insertReminder(item).toInt();HubReminderWork.schedule(context,item.copy(id=id))}
+                    "reminder"->{val minutes=reminderDelayMinutes.toLongOrNull()?.coerceIn(1,525600)?:5L;val at=System.currentTimeMillis()+minutes*60000L;val item=ReminderEntity(title=title,message=details,triggerAt=at);val id=repository.insertReminder(item).toInt();HubReminderWork.schedule(context,item.copy(id=id))}
+                    "editReminder"->{val current=repository.getReminder(editingReminderId);if(current!=null){val minutes=reminderDelayMinutes.toLongOrNull()?.coerceIn(0,525600)?:0L;val changed=current.copy(title=title,message=details,triggerAt=System.currentTimeMillis()+minutes*60000L,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}
                     "journal"->repository.insertJournalEntry(JournalEntity(title=title,content=details))
                     "review"->{val date=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date());repository.saveDailyReview(DailyReviewEntity(localDate=date,highlights=title,challenges=details))}
                 }
