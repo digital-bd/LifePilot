@@ -229,11 +229,14 @@ internal object FirebaseCloudBackup {
                 .orderBy("createdAtMillis", Query.Direction.DESCENDING)
                 .get()
         )
-        snapshots.documents.drop(SNAPSHOTS_TO_KEEP).forEach { old ->
-            val chunks = Tasks.await(old.reference.collection("chunks").get())
-            chunks.documents.forEach { Tasks.await(it.reference.delete()) }
-            Tasks.await(old.reference.delete())
-        }
+        snapshots.documents
+            .filter { it.getString("status") == "complete" }
+            .drop(SNAPSHOTS_TO_KEEP)
+            .forEach { old ->
+                val chunks = Tasks.await(old.reference.collection("chunks").get())
+                chunks.documents.forEach { Tasks.await(it.reference.delete()) }
+                Tasks.await(old.reference.delete())
+            }
     }
 }
 
