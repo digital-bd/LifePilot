@@ -214,7 +214,6 @@ private fun GoalCard(goal: GoalEntity, repository: LifePilotRepository, onDelete
     )
 }
 
-@Composable
 private fun localDayStart(timestamp: Long): Long = Calendar.getInstance().apply {
     timeInMillis = timestamp
     set(Calendar.HOUR_OF_DAY, 0)
