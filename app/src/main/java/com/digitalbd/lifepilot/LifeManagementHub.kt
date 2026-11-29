@@ -321,14 +321,18 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             pendingRestoreUri=null
             if(uri!=null) scope.launch {
                 val previousReminders = repository.allReminders.first()
+                val previousRoutines = repository.allRoutines.first()
                 previousReminders.forEach { HubReminderWork.cancel(context, it.id) }
+                previousRoutines.forEach { RoutineReminderScheduler.cancel(context, it.id) }
                 runCatching {
                     withContext(Dispatchers.IO) { LifePilotBackup.restore(context, app.database, uri) }
                 }.onSuccess { count ->
                     repository.allReminders.first().forEach { HubReminderWork.schedule(context, it) }
+                    repository.allRoutines.first().forEach { RoutineReminderScheduler.schedule(context, it) }
                     Toast.makeText(context, count.toString() + "টি রেকর্ড পুনরুদ্ধার হয়েছে", Toast.LENGTH_LONG).show()
                 }.onFailure { error ->
                     previousReminders.forEach { HubReminderWork.schedule(context, it) }
+                    previousRoutines.forEach { RoutineReminderScheduler.schedule(context, it) }
                     Toast.makeText(context, "পুনরুদ্ধার ব্যর্থ: " + error.message, Toast.LENGTH_LONG).show()
                 }
             }
