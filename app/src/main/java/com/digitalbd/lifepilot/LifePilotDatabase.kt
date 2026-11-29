@@ -19,11 +19,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ProfileEntity::class,
         MilestoneEntity::class,
         RoutineEntity::class,
+        RoutineLogEntity::class,
         ReminderEntity::class,
         DailyReviewEntity::class,
         AppSettingsEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class LifePilotDatabase : RoomDatabase() {
@@ -129,6 +130,22 @@ abstract class LifePilotDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS routine_logs (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        routineId INTEGER NOT NULL,
+                        localDate TEXT NOT NULL,
+                        completedAt INTEGER NOT NULL,
+                        note TEXT NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_routine_logs_routineId_localDate ON routine_logs(routineId, localDate)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_routine_logs_localDate ON routine_logs(localDate)")
+            }
+        }
+
         @Volatile
         private var INSTANCE: LifePilotDatabase? = null
 
@@ -138,7 +155,7 @@ abstract class LifePilotDatabase : RoomDatabase() {
                     context.applicationContext,
                     LifePilotDatabase::class.java,
                     "lifepilot_database"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
                 INSTANCE = instance
                 instance
             }
