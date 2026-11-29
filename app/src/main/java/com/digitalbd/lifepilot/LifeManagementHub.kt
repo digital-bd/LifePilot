@@ -114,11 +114,12 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var showRestoreConfirm by remember { mutableStateOf(false) }
     var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
     val app = context.applicationContext as LifePilotApplication
+    val isEnglish = LocalAppEnglish.current
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             runCatching { withContext(Dispatchers.IO) { LifePilotBackup.export(context, app.database, uri) } }
-                .onSuccess { Toast.makeText(context, T("ব্যাকআপ ফাইল সংরক্ষণ হয়েছে","Backup saved"), Toast.LENGTH_LONG).show() }
-                .onFailure { Toast.makeText(context, T("ব্যাকআপ ব্যর্থ: ","Backup failed: ") + it.message, Toast.LENGTH_LONG).show() }
+                .onSuccess { Toast.makeText(context, if (isEnglish) "Backup saved" else "ব্যাকআপ ফাইল সংরক্ষণ হয়েছে", Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(context, if (isEnglish) "Backup failed: " else "ব্যাকআপ ব্যর্থ: " + it.message, Toast.LENGTH_LONG).show() }
         }
     }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -386,11 +387,11 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 }.onSuccess { count ->
                     repository.allReminders.first().forEach { HubReminderWork.schedule(context, it) }
                     repository.allRoutines.first().forEach { RoutineReminderScheduler.schedule(context, it) }
-                    Toast.makeText(context, count.toString() + T("টি রেকর্ড পুনরুদ্ধার হয়েছে"," records restored"), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, count.toString() + if (isEnglish) " records restored" else "টি রেকর্ড পুনরুদ্ধার হয়েছে", Toast.LENGTH_LONG).show()
                 }.onFailure { error ->
                     previousReminders.forEach { HubReminderWork.schedule(context, it) }
                     previousRoutines.forEach { RoutineReminderScheduler.schedule(context, it) }
-                    Toast.makeText(context, T("পুনরুদ্ধার ব্যর্থ: ","Restore failed: ") + error.message, Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, if (isEnglish) "Restore failed: " else "পুনরুদ্ধার ব্যর্থ: " + error.message, Toast.LENGTH_LONG).show()
                 }
             }
         }){Text("হ্যাঁ, পুনরুদ্ধার করুন")}},
