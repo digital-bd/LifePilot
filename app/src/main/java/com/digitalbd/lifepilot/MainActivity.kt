@@ -139,7 +139,7 @@ private fun DashboardContent(tasks: List<TaskEntity>, goals: List<GoalEntity>, p
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text(T("আপনার দিনটি গুছিয়ে নিন","Organize your day"), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold); Text(T("ছোট ছোট অগ্রগতিই বড় পরিবর্তন আনে।","Small steps lead to big changes."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { SummaryCard(T("আজকের কাজ","Today’s tasks"), todayTasks.size.toString(), Modifier.weight(1f)); SummaryCard(T("সম্পন্ন","Completed"), completed.toString(), Modifier.weight(1f)); SummaryCard(T("বাকি","Remaining"), (todayTasks.size-completed).toString(), Modifier.weight(1f)) } }
-        item { Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(T("আজকের কাজের অগ্রগতি","Today’s task progress"), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface); Text(if (todayTasks.isEmpty()) "আজকের জন্য কোনো কাজ নেই।" else "আপনি ${todayTasks.size}টির মধ্যে ${completed}টি কাজ সম্পন্ন করেছেন।"); Text("অগ্রগতি: ${if (todayTasks.isEmpty()) 0 else completed * 100 / todayTasks.size}%"); Button(onClick = onTasks, modifier = Modifier.fillMaxWidth()) { Text("কাজগুলো দেখুন") } } } }
+        item { Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(T("আজকের কাজের অগ্রগতি","Today’s task progress"), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface); Text(if (todayTasks.isEmpty()) T("আজকের জন্য কোনো কাজ নেই।","No tasks scheduled for today.") else T("আপনি ${todayTasks.size}টির মধ্যে ${completed}টি কাজ সম্পন্ন করেছেন।","You completed ${completed} of ${todayTasks.size} tasks.")); Text(T("অগ্রগতি: ${if (todayTasks.isEmpty()) 0 else completed * 100 / todayTasks.size}%","Progress: ${if (todayTasks.isEmpty()) 0 else completed * 100 / todayTasks.size}%")); Button(onClick = onTasks, modifier = Modifier.fillMaxWidth()) { Text("কাজগুলো দেখুন") } } } }
         item { Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("আপনার লক্ষ্য", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface); Text("সক্রিয় লক্ষ্য: ${goals.count { it.status == "চলমান" }}টি"); OutlinedButton(onClick = onGoals, modifier = Modifier.fillMaxWidth()) { Text("লক্ষ্য ব্যবস্থাপনা") } } } }
         item { Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("আজকের পরিকল্পনা", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold); Text("${todayPlans.size}টি নির্ধারিত বিষয়"); OutlinedButton(onClick = onPlanner, modifier = Modifier.fillMaxWidth()) { Text("পরিকল্পনা দেখুন") } } } }
     }
@@ -195,7 +195,7 @@ private fun GoalCard(goal: GoalEntity, repository: LifePilotRepository, onDelete
                         TextButton(onClick = { scope.launch { repository.deleteMilestone(milestone) } }) { Text("মুছুন") }
                     }
                 }
-            } else Text("ছোট ধাপে ভাগ করতে মাইলফলক যোগ করুন।", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else Text(T("ছোট ধাপে ভাগ করতে মাইলফলক যোগ করুন।","Break this goal into smaller milestones."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { milestoneTitle = ""; milestoneDescription = ""; showMilestoneDialog = true }) { Text(T("+ মাইলফলক","+ Milestone")) }
                 TextButton(onClick = onDelete) { Text(T("লক্ষ্য মুছুন","Delete goal")) }
@@ -204,10 +204,10 @@ private fun GoalCard(goal: GoalEntity, repository: LifePilotRepository, onDelete
     }
     if (showMilestoneDialog) AlertDialog(
         onDismissRequest = { showMilestoneDialog = false },
-        title = { Text("নতুন মাইলফলক") },
+        title = { Text(T("নতুন মাইলফলক","New milestone")) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(milestoneTitle, { milestoneTitle = it }, label = { Text("মাইলফলকের নাম") }, singleLine = true)
-            OutlinedTextField(milestoneDescription, { milestoneDescription = it }, label = { Text("বিবরণ (ঐচ্ছিক)") }, minLines = 2)
+            OutlinedTextField(milestoneTitle, { milestoneTitle = it }, label = { Text(T("মাইলফলকের নাম","Milestone name")) }, singleLine = true)
+            OutlinedTextField(milestoneDescription, { milestoneDescription = it }, label = { Text(T("বিবরণ (ঐচ্ছিক)","Description (optional)")) }, minLines = 2)
         } },
         confirmButton = { TextButton(enabled = milestoneTitle.isNotBlank(), onClick = { scope.launch { repository.insertMilestone(MilestoneEntity(goalId = goal.id, title = milestoneTitle.trim(), description = milestoneDescription.trim(), sortOrder = milestones.size)) }; showMilestoneDialog = false }) { Text(T("সংরক্ষণ","Save")) } },
         dismissButton = { TextButton(onClick = { showMilestoneDialog = false }) { Text(T("বাতিল","Cancel")) } }
@@ -232,10 +232,10 @@ private fun AddPlannerDialog(activity: MainActivity, onDismiss: () -> Unit, onSa
     var reminder by remember { mutableIntStateOf(10) }
     val dateText = SimpleDateFormat("dd MMM yyyy", Locale("bn", "BD")).format(Date(startAt))
     val timeText = SimpleDateFormat("hh:mm a", Locale("bn", "BD")).format(Date(startAt))
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("নতুন পরিকল্পনা") }, text = {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(T("নতুন পরিকল্পনা","New plan")) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(title, { title = it }, label = { Text("কাজ/অনুষ্ঠানের নাম") }, singleLine = true)
-            OutlinedTextField(description, { description = it }, label = { Text("বিবরণ (ঐচ্ছিক)") })
+            OutlinedTextField(title, { title = it }, label = { Text(T("কাজ/অনুষ্ঠানের নাম","Task or event name")) }, singleLine = true)
+            OutlinedTextField(description, { description = it }, label = { Text(T("বিবরণ (ঐচ্ছিক)","Description (optional)")) })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     val c = Calendar.getInstance().apply { timeInMillis = startAt }
@@ -251,11 +251,11 @@ private fun AddPlannerDialog(activity: MainActivity, onDismiss: () -> Unit, onSa
                 listOf(0, 5, 10, 30, 60).forEach { min -> if (reminder == min) Button(onClick = { reminder = min }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (min == 0) T("সময়মতো","At time") else "${min}m") } else OutlinedButton(onClick = { reminder = min }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (min == 0) "সময়মতো" else "${min}মি") } }
             }
         }
-    }, confirmButton = { TextButton(onClick = { if (title.isNotBlank()) onSave(title, description, startAt, reminder) }, enabled = title.isNotBlank()) { Text("সংরক্ষণ") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("বাতিল") } })
+    }, confirmButton = { TextButton(onClick = { if (title.isNotBlank()) onSave(title, description, startAt, reminder) }, enabled = title.isNotBlank()) { Text(T("সংরক্ষণ","Save")) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(T("বাতিল","Cancel")) } })
 }
 
 @Composable
 private fun AddItemDialog(title: String, label: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var value by remember { mutableStateOf("") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = { OutlinedTextField(value, { value = it }, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }, confirmButton = { TextButton(onClick = { if (value.isNotBlank()) onSave(value) }, enabled = value.isNotBlank()) { Text("সংরক্ষণ") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("বাতিল") } })
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = { OutlinedTextField(value, { value = it }, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }, confirmButton = { TextButton(onClick = { if (value.isNotBlank()) onSave(value) }, enabled = value.isNotBlank()) { Text(T("সংরক্ষণ","Save")) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(T("বাতিল","Cancel")) } })
 }
