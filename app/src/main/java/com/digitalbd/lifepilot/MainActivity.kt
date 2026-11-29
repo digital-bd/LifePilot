@@ -35,12 +35,14 @@ private val Page = Color(0xFFF4F6FA)
 
 class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
-        super.onCreate(savedInstanceState)
+    fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        super.onCreate(savedInstanceState)
         val repository = (application as LifePilotApplication).repository
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Gold, background = Page, surface = Color.White)) {
@@ -88,7 +90,10 @@ private fun LifePilotApp(repository: LifePilotRepository, activity: MainActivity
     if (showPlannerDialog) AddPlannerDialog(activity, { showPlannerDialog = false }) { title, description, startAt, reminder ->
         scope.launch {
             val id = repository.insertPlannerItem(PlannerEntity(title = title.trim(), description = description.trim(), startAt = startAt, reminderMinutes = reminder)).toInt()
-            if (reminder >= 0) PlannerReminderScheduler.schedule(activity, id, startAt - reminder * 60_000L)
+            if (reminder >= 0) {
+                activity.requestNotificationPermissionIfNeeded()
+                PlannerReminderScheduler.schedule(activity, id, startAt - reminder * 60_000L)
+            }
         }
         showPlannerDialog = false
     }
