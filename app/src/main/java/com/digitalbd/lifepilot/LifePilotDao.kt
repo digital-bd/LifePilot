@@ -47,6 +47,9 @@ interface LifePilotDao {
     @Delete
     suspend fun deleteGoal(goal: GoalEntity)
 
+    @Query("DELETE FROM milestones WHERE goalId = :goalId")
+    suspend fun deleteMilestonesForGoal(goalId: Int)
+
     @Query("SELECT * FROM goals ORDER BY createdAt DESC")
     fun observeGoals(): Flow<List<GoalEntity>>
 
@@ -77,6 +80,9 @@ interface LifePilotDao {
 
     @Delete
     suspend fun deleteHabit(habit: HabitEntity)
+
+    @Query("DELETE FROM habit_logs WHERE habitId = :habitId")
+    suspend fun deleteHabitLogsForHabit(habitId: Int)
 
     @Query("SELECT * FROM habits ORDER BY createdAt DESC")
     fun observeHabits(): Flow<List<HabitEntity>>
@@ -140,6 +146,9 @@ interface LifePilotDao {
 
     @Delete
     suspend fun deleteRoutine(item: RoutineEntity)
+
+    @Query("DELETE FROM routine_logs WHERE routineId = :routineId")
+    suspend fun deleteRoutineLogsForRoutine(routineId: Int)
 
     @Query("SELECT * FROM routines ORDER BY isActive DESC, createdAt DESC")
     fun observeRoutines(): Flow<List<RoutineEntity>>
