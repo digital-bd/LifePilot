@@ -2,6 +2,8 @@
 name: Build LifePilot APK
 
 on:
+  pull_request:
+    branches: ["main"]
   push:
     branches: ["main"]
   workflow_dispatch:
@@ -35,6 +37,9 @@ jobs:
         with:
           gradle-version: "8.13"
 
+      - name: Run unit tests
+        run: gradle testDebugUnitTest --stacktrace
+
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace --info
 
@@ -53,6 +58,19 @@ jobs:
           RELEASE_KEYSTORE_FILE: app/lifepilot-release.jks
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
         run: gradle assembleRelease
+
+      - name: Check release APK size
+        run: |
+          apk="app/build/outputs/apk/release/app-release.apk"
+          size=$(stat -c%s "$apk")
+          echo "Release APK size: $size bytes"
+          if [ "$size" -gt 20971520 ]; then
+            echo "::error::Release APK exceeds the 20 MB maximum"
+            exit 1
+          fi
+          if [ "$size" -gt 9437184 ]; then
+            echo "::warning::Release APK is above the 9 MB preferred target"
+          fi
 
       - name: Verify release APK signature
         run: |

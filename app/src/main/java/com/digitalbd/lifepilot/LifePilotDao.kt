@@ -25,6 +25,16 @@ interface LifePilotDao {
 
     @Query("SELECT COUNT(*) FROM tasks WHERE isCompleted = 1")
     fun observeCompletedTaskCount(): Flow<Int>
+    
+    @Query("SELECT COUNT(*) FROM tasks WHERE isCompleted = 1 AND completedAt >= :fromTime AND completedAt < :toTime")
+    fun observeCompletedTasksBetween(fromTime: Long, toTime: Long): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM habit_logs WHERE isCompleted = 1 AND date >= :fromTime AND date < :toTime")
+    fun observeCompletedHabitDaysBetween(fromTime: Long, toTime: Long): Flow<Int>
+
+    @Query("SELECT COALESCE(SUM(actualDurationSeconds), 0) FROM focus_sessions WHERE isCompleted = 1 AND completedAt >= :fromTime AND completedAt < :toTime")
+    fun observeFocusSecondsBetween(fromTime: Long, toTime: Long): Flow<Long>
+
 
 
     // Goals
@@ -36,6 +46,9 @@ interface LifePilotDao {
 
     @Delete
     suspend fun deleteGoal(goal: GoalEntity)
+
+    @Query("DELETE FROM milestones WHERE goalId = :goalId")
+    suspend fun deleteMilestonesForGoal(goalId: Int)
 
     @Query("SELECT * FROM goals ORDER BY createdAt DESC")
     fun observeGoals(): Flow<List<GoalEntity>>
@@ -68,6 +81,9 @@ interface LifePilotDao {
     @Delete
     suspend fun deleteHabit(habit: HabitEntity)
 
+    @Query("DELETE FROM habit_logs WHERE habitId = :habitId")
+    suspend fun deleteHabitLogsForHabit(habitId: Int)
+
     @Query("SELECT * FROM habits ORDER BY createdAt DESC")
     fun observeHabits(): Flow<List<HabitEntity>>
 
@@ -78,6 +94,12 @@ interface LifePilotDao {
 
     @Query("SELECT * FROM habit_logs WHERE habitId = :habitId ORDER BY date DESC")
     fun observeHabitLogs(habitId: Int): Flow<List<HabitLogEntity>>
+
+    @Query("SELECT * FROM habit_logs WHERE date >= :dayStart AND date < :dayEnd ORDER BY updatedAt DESC")
+    fun observeHabitLogsForDay(dayStart: Long, dayEnd: Long): Flow<List<HabitLogEntity>>
+
+    @Query("SELECT * FROM habit_logs WHERE habitId = :habitId AND date >= :dayStart AND date < :dayEnd LIMIT 1")
+    suspend fun getHabitLogForDay(habitId: Int, dayStart: Long, dayEnd: Long): HabitLogEntity?
 
 
     // Journal
@@ -101,6 +123,105 @@ interface LifePilotDao {
     @Query("SELECT * FROM focus_sessions ORDER BY startedAt DESC")
     fun observeFocusSessions(): Flow<List<FocusSessionEntity>>
 
+
+    // Milestones
+    @Insert
+    suspend fun insertMilestone(item: MilestoneEntity): Long
+
+    @Update
+    suspend fun updateMilestone(item: MilestoneEntity)
+
+    @Delete
+    suspend fun deleteMilestone(item: MilestoneEntity)
+
+    @Query("SELECT * FROM milestones WHERE goalId = :goalId ORDER BY sortOrder ASC, id ASC")
+    fun observeMilestones(goalId: Int): Flow<List<MilestoneEntity>>
+
+    // Routines
+    @Insert
+    suspend fun insertRoutine(item: RoutineEntity): Long
+
+    @Update
+    suspend fun updateRoutine(item: RoutineEntity)
+
+    @Delete
+    suspend fun deleteRoutine(item: RoutineEntity)
+
+    @Query("DELETE FROM routine_logs WHERE routineId = :routineId")
+    suspend fun deleteRoutineLogsForRoutine(routineId: Int)
+
+    @Query("SELECT * FROM routines ORDER BY isActive DESC, createdAt DESC")
+    fun observeRoutines(): Flow<List<RoutineEntity>>
+
+    @Query("SELECT * FROM routines WHERE id = :id LIMIT 1")
+    suspend fun getRoutine(id: Int): RoutineEntity?
+    
+    // Routine completion history
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveRoutineLog(log: RoutineLogEntity): Long
+
+    @Query("SELECT * FROM routine_logs WHERE routineId = :routineId ORDER BY localDate DESC")
+    fun observeRoutineLogs(routineId: Int): Flow<List<RoutineLogEntity>>
+
+    @Query("SELECT * FROM routine_logs WHERE routineId = :routineId AND localDate = :localDate LIMIT 1")
+    suspend fun getRoutineLog(routineId: Int, localDate: String): RoutineLogEntity?
+
+    @Query("SELECT COUNT(*) FROM routine_logs WHERE routineId = :routineId")
+    fun observeRoutineCompletionCount(routineId: Int): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM routine_logs WHERE routineId = :routineId AND localDate >= :fromDate AND localDate <= :toDate")
+    suspend fun countRoutineCompletions(routineId: Int, fromDate: String, toDate: String): Int
+
+
+    // Reminders
+    @Insert
+    suspend fun insertReminder(item: ReminderEntity): Long
+
+    @Update
+    suspend fun updateReminder(item: ReminderEntity)
+
+    @Delete
+    suspend fun deleteReminder(item: ReminderEntity)
+
+    @Query("SELECT * FROM reminders ORDER BY triggerAt ASC")
+    fun observeReminders(): Flow<List<ReminderEntity>>
+
+    @Query("SELECT * FROM reminders WHERE id = :id LIMIT 1")
+    suspend fun getReminder(id: Int): ReminderEntity?
+
+    // Daily reviews
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveDailyReview(item: DailyReviewEntity): Long
+
+    @Query("SELECT * FROM daily_reviews ORDER BY localDate DESC")
+    fun observeDailyReviews(): Flow<List<DailyReviewEntity>>
+
+    @Query("SELECT * FROM daily_reviews WHERE localDate = :localDate LIMIT 1")
+    suspend fun getDailyReview(localDate: String): DailyReviewEntity?
+
+    // App settings
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveAppSettings(settings: AppSettingsEntity)
+
+    @Query("SELECT * FROM app_settings WHERE id = 1")
+    fun observeAppSettings(): Flow<AppSettingsEntity?>
+
+    @Query("""
+        SELECT
+            (SELECT COUNT(*) FROM tasks) +
+            (SELECT COUNT(*) FROM goals) +
+            (SELECT COUNT(*) FROM planner_items) +
+            (SELECT COUNT(*) FROM habits) +
+            (SELECT COUNT(*) FROM habit_logs) +
+            (SELECT COUNT(*) FROM journal_entries) +
+            (SELECT COUNT(*) FROM focus_sessions) +
+            (SELECT COUNT(*) FROM milestones) +
+            (SELECT COUNT(*) FROM routines) +
+            (SELECT COUNT(*) FROM routine_logs) +
+            (SELECT COUNT(*) FROM reminders) +
+            (SELECT COUNT(*) FROM daily_reviews)
+    """)
+    suspend fun countPersonalRecords(): Int
 
     // Profile
     @Insert(onConflict = OnConflictStrategy.REPLACE)

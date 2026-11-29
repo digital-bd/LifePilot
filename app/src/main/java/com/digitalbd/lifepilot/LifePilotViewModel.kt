@@ -61,6 +61,12 @@ class LifePilotViewModel(
         emptyList()
     )
 
+
+    val allRoutines = repository.allRoutines.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allReminders = repository.allReminders.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allDailyReviews = repository.allDailyReviews.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val appSettings = repository.appSettings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
     val profile = repository.profile.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
@@ -184,6 +190,27 @@ class LifePilotViewModel(
         }
     }
 
+
+
+    // Milestones
+    fun observeMilestones(goalId: Int) = repository.observeMilestones(goalId)
+    fun addMilestone(item: MilestoneEntity) { viewModelScope.launch { repository.insertMilestone(item) } }
+    fun updateMilestone(item: MilestoneEntity) { viewModelScope.launch { repository.updateMilestone(item) } }
+    fun deleteMilestone(item: MilestoneEntity) { viewModelScope.launch { repository.deleteMilestone(item) } }
+
+    // Routines
+    fun addRoutine(item: RoutineEntity) { viewModelScope.launch { repository.insertRoutine(item) } }
+    fun updateRoutine(item: RoutineEntity) { viewModelScope.launch { repository.updateRoutine(item) } }
+    fun deleteRoutine(item: RoutineEntity) { viewModelScope.launch { repository.deleteRoutine(item) } }
+
+    // Reminders
+    fun addReminder(item: ReminderEntity) { viewModelScope.launch { repository.insertReminder(item) } }
+    fun updateReminder(item: ReminderEntity) { viewModelScope.launch { repository.updateReminder(item) } }
+    fun deleteReminder(item: ReminderEntity) { viewModelScope.launch { repository.deleteReminder(item) } }
+
+    // Daily review and settings
+    fun saveDailyReview(item: DailyReviewEntity) { viewModelScope.launch { repository.saveDailyReview(item) } }
+    fun saveAppSettings(item: AppSettingsEntity) { viewModelScope.launch { repository.saveAppSettings(item) } }
 
     // Profile
     fun saveProfile(profile: ProfileEntity) {
