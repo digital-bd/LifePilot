@@ -102,6 +102,65 @@ interface LifePilotDao {
     fun observeFocusSessions(): Flow<List<FocusSessionEntity>>
 
 
+    // Milestones
+    @Insert
+    suspend fun insertMilestone(item: MilestoneEntity): Long
+
+    @Update
+    suspend fun updateMilestone(item: MilestoneEntity)
+
+    @Delete
+    suspend fun deleteMilestone(item: MilestoneEntity)
+
+    @Query("SELECT * FROM milestones WHERE goalId = :goalId ORDER BY sortOrder ASC, id ASC")
+    fun observeMilestones(goalId: Int): Flow<List<MilestoneEntity>>
+
+    // Routines
+    @Insert
+    suspend fun insertRoutine(item: RoutineEntity): Long
+
+    @Update
+    suspend fun updateRoutine(item: RoutineEntity)
+
+    @Delete
+    suspend fun deleteRoutine(item: RoutineEntity)
+
+    @Query("SELECT * FROM routines ORDER BY isActive DESC, createdAt DESC")
+    fun observeRoutines(): Flow<List<RoutineEntity>>
+
+    // Reminders
+    @Insert
+    suspend fun insertReminder(item: ReminderEntity): Long
+
+    @Update
+    suspend fun updateReminder(item: ReminderEntity)
+
+    @Delete
+    suspend fun deleteReminder(item: ReminderEntity)
+
+    @Query("SELECT * FROM reminders ORDER BY triggerAt ASC")
+    fun observeReminders(): Flow<List<ReminderEntity>>
+
+    @Query("SELECT * FROM reminders WHERE id = :id LIMIT 1")
+    suspend fun getReminder(id: Int): ReminderEntity?
+
+    // Daily reviews
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveDailyReview(item: DailyReviewEntity): Long
+
+    @Query("SELECT * FROM daily_reviews ORDER BY localDate DESC")
+    fun observeDailyReviews(): Flow<List<DailyReviewEntity>>
+
+    @Query("SELECT * FROM daily_reviews WHERE localDate = :localDate LIMIT 1")
+    suspend fun getDailyReview(localDate: String): DailyReviewEntity?
+
+    // App settings
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveAppSettings(settings: AppSettingsEntity)
+
+    @Query("SELECT * FROM app_settings WHERE id = 1")
+    fun observeAppSettings(): Flow<AppSettingsEntity?>
+
     // Profile
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveProfile(profile: ProfileEntity)
