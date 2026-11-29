@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class AppSection(val label: String) { HOME("আজ"), TASKS("কাজ"), GOALS("লক্ষ্য"), PLANNER("পরিকল্পনা") }
+private enum class AppSection(val label: String) { HOME("আজ"), TASKS("কাজ"), GOALS("লক্ষ্য"), PLANNER("পরিকল্পনা"), MORE("আরও") }
 
 @Composable
 private fun LifePilotApp(repository: LifePilotRepository, activity: MainActivity) {
@@ -83,6 +83,7 @@ private fun LifePilotApp(repository: LifePilotRepository, activity: MainActivity
             AppSection.TASKS -> TasksContent(tasks, { showTaskDialog = true }, { task -> scope.launch { repository.updateTask(task.copy(isCompleted = !task.isCompleted, completedAt = if (!task.isCompleted) System.currentTimeMillis() else null)) } }, { task -> scope.launch { repository.deleteTask(task) } })
             AppSection.GOALS -> GoalsContent(goals, { showGoalDialog = true }, { goal -> scope.launch { repository.updateGoal(goal.copy(progress = (goal.progress + 10).coerceAtMost(100), updatedAt = System.currentTimeMillis())) } }, { goal -> scope.launch { repository.deleteGoal(goal) } })
             AppSection.PLANNER -> PlannerContent(planner, { showPlannerDialog = true }, { item -> scope.launch { repository.updatePlannerItem(item.copy(isCompleted = !item.isCompleted)); if (!item.isCompleted) PlannerReminderScheduler.cancel(activity, item.id) } }, { item -> scope.launch { repository.deletePlannerItem(item); PlannerReminderScheduler.cancel(activity, item.id) } })
+            AppSection.MORE -> LifeManagementHub(repository, activity)
         }
     }
     if (showTaskDialog) AddItemDialog("নতুন কাজ", "কাজের নাম", { showTaskDialog = false }) { title -> scope.launch { repository.insertTask(TaskEntity(title = title.trim())) }; showTaskDialog = false }
