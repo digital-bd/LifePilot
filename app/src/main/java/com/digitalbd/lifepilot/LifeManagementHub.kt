@@ -117,8 +117,8 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
             runCatching { withContext(Dispatchers.IO) { LifePilotBackup.export(context, app.database, uri) } }
-                .onSuccess { Toast.makeText(context, "ব্যাকআপ ফাইল সংরক্ষণ হয়েছে", Toast.LENGTH_LONG).show() }
-                .onFailure { Toast.makeText(context, "ব্যাকআপ ব্যর্থ: " + it.message, Toast.LENGTH_LONG).show() }
+                .onSuccess { Toast.makeText(context, T("ব্যাকআপ ফাইল সংরক্ষণ হয়েছে","Backup saved"), Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(context, T("ব্যাকআপ ব্যর্থ: ","Backup failed: ") + it.message, Toast.LENGTH_LONG).show() }
         }
     }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -250,11 +250,11 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 } }
             }
             "রিমাইন্ডার" -> {
-                Row { Text("রিমাইন্ডার",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";editingReminderId=0;reminderDelayMinutes="5";reminderRepeatType="একবার";dialog="reminder"}){Text(T("+ যোগ","+ Add")) } }
-                LazyColumn { items(reminders,key={it.id}) { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(8.dp)){Text(r.title,color=MaterialTheme.colorScheme.onSurface);Text(SimpleDateFormat("dd MMM, hh:mm a",Locale("bn","BD")).format(Date(r.snoozedUntil?:r.triggerAt)));Text("ধরন: "+r.repeatType);Row {TextButton(onClick={title=r.title;details=r.message;editingReminderId=r.id;reminderDelayMinutes="5";reminderRepeatType=r.repeatType;dialog="editReminder"}){Text("সম্পাদনা")};TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=!r.isEnabled,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text(if(r.isEnabled)"বন্ধ" else "চালু")};TextButton(onClick={scope.launch{val changed=r.copy(isCompleted=true,isEnabled=false,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.cancel(context,r.id)}}){Text("সম্পন্ন")};TextButton(onClick={scope.launch{repository.deleteReminder(r);HubReminderWork.cancel(context,r.id)}}){Text("মুছুন")}};Row {listOf(5,10,30).forEach { m -> TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=true,isCompleted=false,snoozedUntil=System.currentTimeMillis()+m*60000L,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text("$m মিনিট পরে")}}}}} } }
+                Row { Text(T("রিমাইন্ডার","Reminders"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";editingReminderId=0;reminderDelayMinutes="5";reminderRepeatType="একবার";dialog="reminder"}){Text(T("+ যোগ","+ Add")) } }
+                LazyColumn { items(reminders,key={it.id}) { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(8.dp)){Text(r.title,color=MaterialTheme.colorScheme.onSurface);Text(SimpleDateFormat("dd MMM, hh:mm a",if(LocalAppEnglish.current) Locale.US else Locale("bn","BD")).format(Date(r.snoozedUntil?:r.triggerAt)));Text(T("ধরন: ","Repeat: ")+if(r.repeatType=="একবার")T("একবার","Once") else if(r.repeatType=="প্রতিদিন")T("প্রতিদিন","Daily") else if(r.repeatType=="সাপ্তাহিক")T("সাপ্তাহিক","Weekly") else T("মাসিক","Monthly"));Row {TextButton(onClick={title=r.title;details=r.message;editingReminderId=r.id;reminderDelayMinutes="5";reminderRepeatType=r.repeatType;dialog="editReminder"}){Text(T("সম্পাদনা","Edit"))};TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=!r.isEnabled,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text(if(r.isEnabled)T("বন্ধ","Pause") else T("চালু","Enable"))};TextButton(onClick={scope.launch{val changed=r.copy(isCompleted=true,isEnabled=false,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.cancel(context,r.id)}}){Text(T("সম্পন্ন","Done"))};TextButton(onClick={scope.launch{repository.deleteReminder(r);HubReminderWork.cancel(context,r.id)}}){Text("মুছুন")}};Row {listOf(5,10,30).forEach { m -> TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=true,isCompleted=false,snoozedUntil=System.currentTimeMillis()+m*60000L,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text("$m "+T("মিনিট পরে","min later"))}}}}} } }
             }
             "জার্নাল" -> {
-                Row { Text("জার্নাল",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="journal"}){Text("+ লেখা")} }
+                Row { Text(T("জার্নাল","Journal"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="journal"}){Text(T("+ লেখা","+ Write"))} }
                 LazyColumn { items(journals,key={it.id}) { j -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(j.title,color=MaterialTheme.colorScheme.onSurface);Text(j.content);TextButton(onClick={scope.launch{repository.deleteJournalEntry(j)}}){Text("মুছুন")}}} } }
             }
             "ফোকাস" -> {
@@ -302,14 +302,14 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Text("সম্পন্ন সেশন: "+sessions.count{it.isCompleted})
             }
             "দিনলিপি" -> {
-                Row { Text("দৈনিক পর্যালোচনা",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="review"}){Text("আজ লিখুন")} }
-                LazyColumn { items(reviews,key={it.id}) { d -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(d.localDate,color=MaterialTheme.colorScheme.onSurface);Text(d.highlights);Text("আগামীকাল: "+d.tomorrowPriority)}} } }
+                Row { Text(T("দৈনিক পর্যালোচনা","Daily review"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="review"}){Text(T("আজ লিখুন","Write today"))} }
+                LazyColumn { items(reviews,key={it.id}) { d -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(d.localDate,color=MaterialTheme.colorScheme.onSurface);Text(d.highlights);Text(T("আগামীকাল: ","Tomorrow: ")+d.tomorrowPriority)}} } }
             }
             "প্রোফাইল" -> {
-                Text("প্রোফাইল",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
-                OutlinedTextField(title,{title=it},label={Text("আপনার নাম")},modifier=Modifier.fillMaxWidth())
-                OutlinedTextField(details,{details=it},label={Text("পেশা")},modifier=Modifier.fillMaxWidth())
-                Button(onClick={scope.launch{repository.saveProfile((profile?:ProfileEntity()).copy(name=title,profession=details,updatedAt=System.currentTimeMillis()))}}){Text("সংরক্ষণ")}
+                Text(T("প্রোফাইল","Profile"),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
+                OutlinedTextField(title,{title=it},label={Text(T("আপনার নাম","Your name"))},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(details,{details=it},label={Text(T("পেশা","Profession"))},modifier=Modifier.fillMaxWidth())
+                Button(onClick={scope.launch{repository.saveProfile((profile?:ProfileEntity()).copy(name=title,profession=details,updatedAt=System.currentTimeMillis()))}}){Text(T("সংরক্ষণ","Save"))}
             }
             "রিপোর্ট" -> {
                 var reportPeriod by remember { mutableStateOf("সপ্তাহ") }
@@ -361,17 +361,17 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Text(T("পছন্দগুলো এই ডিভাইসে সংরক্ষিত হচ্ছে।","Your preferences are saved on this device."))
                 HorizontalDivider(Modifier.padding(vertical=10.dp))
                 Text(T("ডেটা ব্যাকআপ ও পুনরুদ্ধার","Data backup and restore"), style=MaterialTheme.typography.titleMedium)
-                Text("আপনার কাজ, লক্ষ্য, পরিকল্পনা, অভ্যাস, রিমাইন্ডার, জার্নাল ও অন্যান্য Life Management তথ্য JSON ফাইলে সংরক্ষণ করুন।")
+                Text(T("আপনার কাজ, লক্ষ্য, পরিকল্পনা, অভ্যাস, রিমাইন্ডার, জার্নাল ও অন্যান্য Life Management তথ্য JSON ফাইলে সংরক্ষণ করুন।","Save your tasks, goals, plans, habits, reminders, journal and other Life Management data in a JSON file."))
                 Button(onClick={exportLauncher.launch("LifePilot-backup.json")}, modifier=Modifier.fillMaxWidth()) { Text(T("ব্যাকআপ ফাইল তৈরি করুন","Create backup file")) }
                 OutlinedButton(onClick={restoreLauncher.launch(arrayOf("application/json","text/json"))}, modifier=Modifier.fillMaxWidth()) { Text(T("ব্যাকআপ থেকে পুনরুদ্ধার","Restore from backup")) }
-                Text("সতর্কতা: পুনরুদ্ধার করলে বর্তমান Life Management তথ্য ব্যাকআপের তথ্য দিয়ে প্রতিস্থাপিত হবে। আগে বর্তমান তথ্যের ব্যাকআপ রাখুন।", color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.bodySmall)
+                Text(T("সতর্কতা: পুনরুদ্ধার করলে বর্তমান Life Management তথ্য ব্যাকআপের তথ্য দিয়ে প্রতিস্থাপিত হবে। আগে বর্তমান তথ্যের ব্যাকআপ রাখুন।","Warning: Restoring replaces current Life Management data with the backup. Back up your current data first."), color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.bodySmall)
             }
         }
     }
     if(showRestoreConfirm) AlertDialog(
         onDismissRequest={showRestoreConfirm=false;pendingRestoreUri=null},
-        title={Text("ব্যাকআপ পুনরুদ্ধার করবেন?")},
-        text={Text("এতে এই ডিভাইসের বর্তমান Life Management তথ্য মুছে ব্যাকআপের তথ্য বসানো হবে। আপনি কি নিশ্চিত?")},
+        title={Text(T("ব্যাকআপ পুনরুদ্ধার করবেন?","Restore backup?"))},
+        text={Text(T("এতে এই ডিভাইসের বর্তমান Life Management তথ্য মুছে ব্যাকআপের তথ্য বসানো হবে। আপনি কি নিশ্চিত?","This will replace the current Life Management data on this device with the backup. Continue?"))},
         confirmButton={TextButton(onClick={
             val uri=pendingRestoreUri
             showRestoreConfirm=false
@@ -386,11 +386,11 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 }.onSuccess { count ->
                     repository.allReminders.first().forEach { HubReminderWork.schedule(context, it) }
                     repository.allRoutines.first().forEach { RoutineReminderScheduler.schedule(context, it) }
-                    Toast.makeText(context, count.toString() + "টি রেকর্ড পুনরুদ্ধার হয়েছে", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, count.toString() + T("টি রেকর্ড পুনরুদ্ধার হয়েছে"," records restored"), Toast.LENGTH_LONG).show()
                 }.onFailure { error ->
                     previousReminders.forEach { HubReminderWork.schedule(context, it) }
                     previousRoutines.forEach { RoutineReminderScheduler.schedule(context, it) }
-                    Toast.makeText(context, "পুনরুদ্ধার ব্যর্থ: " + error.message, Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, T("পুনরুদ্ধার ব্যর্থ: ","Restore failed: ") + error.message, Toast.LENGTH_LONG).show()
                 }
             }
         }){Text("হ্যাঁ, পুনরুদ্ধার করুন")}},
@@ -429,7 +429,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 }
             }
             dialog=""
-        }){Text("সংরক্ষণ")}},
+        }){Text(T("সংরক্ষণ","Save"))}},
         dismissButton={TextButton(onClick={dialog=""}){Text("বাতিল")}}
     )
 }
