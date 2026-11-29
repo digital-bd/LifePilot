@@ -414,7 +414,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     )
     if(dialog.isNotEmpty()) AlertDialog(
         onDismissRequest={dialog=""},
-        title={Text(when(dialog){"habit"->T("নতুন অভ্যাস","New habit");"routine"->T("নতুন রুটিন","New routine");"reminder"->T("নতুন রিমাইন্ডার","New reminder");"editReminder"->T("রিমাইন্ডার সম্পাদনা","Edit reminder");"journal"->T("জার্নাল লেখা","Journal entry");else->T("আজকের পর্যালোচনা","Today’s review")})},
+        title={Text(when(dialog){"habit"->T("নতুন অভ্যাস","New habit");"routine"->T("নতুন রুটিন","New routine");"reminder"->T("নতুন রিমাইন্ডার","New reminder");"editReminder"->T("রিমাইন্ডার সম্পাদনা","Edit reminder");"journal"->T("জার্নাল লেখা","Journal entry");"editJournal"->T("জার্নাল সম্পাদনা","Edit journal entry");else->T("আজকের পর্যালোচনা","Today’s review")})},
         text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(title,{title=it},label={Text(T("শিরোনাম","Title"))})
             OutlinedTextField(details,{details=it},label={Text(T("বিবরণ","Description"))},minLines=3)
@@ -442,7 +442,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             }
         }},
         confirmButton={TextButton(onClick={
-            if(title.isNotBlank()) scope.launch {
+            if(title.isNotBlank() || (dialog=="review" && (details.isNotBlank() || gratitude.isNotBlank() || tomorrowPriority.isNotBlank() || reviewMood.isNotBlank()))) scope.launch {
                 when(dialog) {
                     "habit"->repository.insertHabit(HabitEntity(title=title,description=details))
                     "routine"->{ val validTime=Regex("^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$").matches(routineTime); if(validTime && (routineFrequency!="সাপ্তাহিক" || routineDays.isNotEmpty())) repository.insertRoutine(RoutineEntity(title=title,description=details,frequency=routineFrequency,daysOfWeek=if(routineFrequency=="সাপ্তাহিক")routineDays.sorted().joinToString(",") else "",timeOfDay=routineTime)).let { id -> RoutineReminderScheduler.schedule(context,RoutineEntity(id=id.toInt(),title=title,description=details,frequency=routineFrequency,daysOfWeek=if(routineFrequency=="সাপ্তাহিক")routineDays.sorted().joinToString(",") else "",timeOfDay=routineTime)) } else Toast.makeText(context,if(isEnglish) "Enter a valid time and select at least one weekday" else "সময় ও সাপ্তাহিক দিন ঠিকভাবে দিন",Toast.LENGTH_SHORT).show() }
