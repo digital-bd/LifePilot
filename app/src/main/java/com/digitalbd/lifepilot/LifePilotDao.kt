@@ -133,6 +133,23 @@ interface LifePilotDao {
 
     @Query("SELECT * FROM routines ORDER BY isActive DESC, createdAt DESC")
     fun observeRoutines(): Flow<List<RoutineEntity>>
+    
+    // Routine completion history
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveRoutineLog(log: RoutineLogEntity): Long
+
+    @Query("SELECT * FROM routine_logs WHERE routineId = :routineId ORDER BY localDate DESC")
+    fun observeRoutineLogs(routineId: Int): Flow<List<RoutineLogEntity>>
+
+    @Query("SELECT * FROM routine_logs WHERE routineId = :routineId AND localDate = :localDate LIMIT 1")
+    suspend fun getRoutineLog(routineId: Int, localDate: String): RoutineLogEntity?
+
+    @Query("SELECT COUNT(*) FROM routine_logs WHERE routineId = :routineId")
+    fun observeRoutineCompletionCount(routineId: Int): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM routine_logs WHERE routineId = :routineId AND localDate >= :fromDate AND localDate <= :toDate")
+    suspend fun countRoutineCompletions(routineId: Int, fromDate: String, toDate: String): Int
+
 
     // Reminders
     @Insert
