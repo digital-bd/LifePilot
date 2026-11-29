@@ -22,7 +22,7 @@ object LifePilotBackup {
         val root = database.withTransaction {
             val backup = JSONObject()
                 .put("format", "LifePilotBackup")
-                .put("version", 1)
+                .put("version", 2)
                 .put("createdAt", System.currentTimeMillis())
             val data = JSONObject()
             val db = database.openHelper.readableDatabase
@@ -58,11 +58,16 @@ object LifePilotBackup {
         val input = context.contentResolver.openInputStream(uri)
             ?: throw IOException("নির্বাচিত ফাইলটি পড়া যাচ্ছে না")
         val root = input.bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
-        if (root.optString("format") != "LifePilotBackup" || root.optInt("version") != 1) {
+        val backupVersion = root.optInt("version", -1)
+        if (root.optString("format") != "LifePilotBackup" || backupVersion !in 1..2) {
             throw IOException("এটি সমর্থিত LifePilot ব্যাকআপ ফাইল নয়")
         }
         val data = root.optJSONObject("tables")
             ?: throw IOException("ব্যাকআপে প্রয়োজনীয় তথ্য নেই")
+        // Version 1 backups predate routine history. Restore them with an empty history table.
+        if (backupVersion == 1 && data.optJSONArray("routine_logs") == null) {
+            data.put("routine_logs", JSONArray())
+        }
         for (table in tables) {
             if (data.optJSONArray(table) == null) {
                 throw IOException("ব্যাকআপ অসম্পূর্ণ: $table টেবিল পাওয়া যায়নি")
@@ -71,7 +76,6 @@ object LifePilotBackup {
 
         // Validate every row and column before touching the current database.
         // A malformed or incompatible file must never clear existing user data.
-        val allowedColumns = mutableMapOf<String, Set<String>>()
         val readableDb = database.openHelper.readableDatabase
         for (table in tables) {
             val allowed = mutableSetOf<String>()
@@ -79,7 +83,6 @@ object LifePilotBackup {
                 while (cursor.moveToNext()) allowed.add(cursor.getString(cursor.getColumnIndexOrThrow("name")))
             }
             if (allowed.isEmpty()) throw IOException("ডেটাবেসে প্রয়োজনীয় টেবিল নেই: $table")
-            allowedColumns[table] = allowed
             val rows = data.getJSONArray(table)
             for (i in 0 until rows.length()) {
                 val row = rows.optJSONObject(i) ?: throw IOException("ব্যাকআপে ভুল সারি পাওয়া গেছে: $table #$i")
