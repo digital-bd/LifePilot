@@ -79,6 +79,9 @@ interface LifePilotDao {
     @Query("SELECT * FROM habit_logs WHERE habitId = :habitId ORDER BY date DESC")
     fun observeHabitLogs(habitId: Int): Flow<List<HabitLogEntity>>
 
+    @Query("SELECT * FROM habit_logs WHERE date >= :dayStart AND date < :dayEnd ORDER BY updatedAt DESC")
+    fun observeHabitLogsForDay(dayStart: Long, dayEnd: Long): Flow<List<HabitLogEntity>>
+
 
     // Journal
     @Insert
