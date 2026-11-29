@@ -119,7 +119,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
         if (uri != null) scope.launch {
             runCatching { withContext(Dispatchers.IO) { LifePilotBackup.export(context, app.database, uri) } }
                 .onSuccess { Toast.makeText(context, if (isEnglish) "Backup saved" else "ব্যাকআপ ফাইল সংরক্ষণ হয়েছে", Toast.LENGTH_LONG).show() }
-                .onFailure { Toast.makeText(context, if (isEnglish) "Backup failed: " else "ব্যাকআপ ব্যর্থ: " + it.message, Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(context, (if (isEnglish) "Backup failed: " else "ব্যাকআপ ব্যর্থ: ") + (it.message ?: ""), Toast.LENGTH_LONG).show() }
         }
     }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -399,21 +399,21 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     )
     if(dialog.isNotEmpty()) AlertDialog(
         onDismissRequest={dialog=""},
-        title={Text(when(dialog){"habit"->"নতুন অভ্যাস";"routine"->"নতুন রুটিন";"reminder"->"নতুন রিমাইন্ডার";"editReminder"->"রিমাইন্ডার সম্পাদনা";"journal"->"জার্নাল লেখা";else->"আজকের পর্যালোচনা"})},
+        title={Text(when(dialog){"habit"->T("নতুন অভ্যাস","New habit");"routine"->T("নতুন রুটিন","New routine");"reminder"->T("নতুন রিমাইন্ডার","New reminder");"editReminder"->T("রিমাইন্ডার সম্পাদনা","Edit reminder");"journal"->T("জার্নাল লেখা","Journal entry");else->T("আজকের পর্যালোচনা","Today’s review")})},
         text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(title,{title=it},label={Text("শিরোনাম")})
-            OutlinedTextField(details,{details=it},label={Text("বিবরণ")},minLines=3)
+            OutlinedTextField(title,{title=it},label={Text(T("শিরোনাম","Title"))})
+            OutlinedTextField(details,{details=it},label={Text(T("বিবরণ","Description"))},minLines=3)
             if(dialog=="routine") {
-                Text("রুটিনের ধরন")
+                Text(T("রুটিনের ধরন","Routine frequency"))
                 Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { listOf("প্রতিদিন","সাপ্তাহিক").forEach { v -> FilterChip(selected=routineFrequency==v,onClick={routineFrequency=v},label={Text(v)}) } }
                 if(routineFrequency=="সাপ্তাহিক") {
-                    Text("যে দিনগুলোতে করবেন")
+                    Text(T("যে দিনগুলোতে করবেন","Days of the week"))
                     Row(horizontalArrangement=Arrangement.spacedBy(2.dp)) { listOf("রবি","সোম","মঙ্গল","বুধ","বৃহস্পতি","শুক্র","শনি").forEachIndexed { index,day -> FilterChip(selected=(index+1) in routineDays,onClick={routineDays=if((index+1) in routineDays) routineDays-(index+1) else routineDays+(index+1)},label={Text(day)}) } }
                 }
-                OutlinedTextField(routineTime,{v-> if(v.length<=5) routineTime=v},label={Text("সময় (২৪ ঘণ্টা, যেমন 08:30)")},singleLine=true)
+                OutlinedTextField(routineTime,{v-> if(v.length<=5) routineTime=v},label={Text(T("সময় (২৪ ঘণ্টা, যেমন 08:30)","Time (24-hour format, e.g. 08:30)"))},singleLine=true)
             }
             if(dialog=="reminder"||dialog=="editReminder") {
-                OutlinedTextField(reminderDelayMinutes,{reminderDelayMinutes=it.filter{ch->ch.isDigit()}},label={Text(if(dialog=="reminder")"কত মিনিট পরে" else "কত মিনিট পরে নতুন সময়")})
+                OutlinedTextField(reminderDelayMinutes,{reminderDelayMinutes=it.filter{ch->ch.isDigit()}},label={Text(if(dialog=="reminder")T("কত মিনিট পরে","Minutes from now") else T("কত মিনিট পরে নতুন সময়","Minutes until new time"))})
                 Text(T("পুনরাবৃত্তি","Repeat"))
                 Row { listOf("একবার","প্রতিদিন","প্রতি সপ্তাহে","প্রতি মাসে").forEach { kind -> FilterChip(selected=reminderRepeatType==kind,onClick={reminderRepeatType=kind},label={Text(kind)},modifier=Modifier.padding(end=4.dp)) } }
             }
