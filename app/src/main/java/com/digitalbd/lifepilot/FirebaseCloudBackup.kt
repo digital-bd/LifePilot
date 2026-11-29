@@ -2,7 +2,6 @@ package com.digitalbd.lifepilot
 
 import android.content.Context
 import android.os.Build
-import android.provider.Settings
 import android.util.Base64
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -218,8 +217,8 @@ internal object FirebaseCloudBackup {
         val prefs = context.getSharedPreferences("lifepilot_cloud", Context.MODE_PRIVATE)
         val existing = prefs.getString("installation_id", null)
         if (!existing.isNullOrBlank()) return existing
-        val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
-        val created = androidId?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
+        // Random per-installation ID; avoid collecting a persistent hardware identifier.
+        val created = UUID.randomUUID().toString()
         prefs.edit().putString("installation_id", created).apply()
         return created
     }
