@@ -27,6 +27,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Calendar
@@ -156,9 +157,17 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             showRestoreConfirm=false
             pendingRestoreUri=null
             if(uri!=null) scope.launch {
-                runCatching { LifePilotBackup.restore(context, app.database, uri) }
-                    .onSuccess { Toast.makeText(context, it.toString() + "টি রেকর্ড পুনরুদ্ধার হয়েছে", Toast.LENGTH_LONG).show() }
-                    .onFailure { Toast.makeText(context, "পুনরুদ্ধার ব্যর্থ: " + it.message, Toast.LENGTH_LONG).show() }
+                val previousReminders = repository.allReminders.first()
+                previousReminders.forEach { HubReminderWork.cancel(context, it.id) }
+                runCatching {
+                    withContext(Dispatchers.IO) { LifePilotBackup.restore(context, app.database, uri) }
+                }.onSuccess { count ->
+                    repository.allReminders.first().forEach { HubReminderWork.schedule(context, it) }
+                    Toast.makeText(context, count.toString() + "টি রেকর্ড পুনরুদ্ধার হয়েছে", Toast.LENGTH_LONG).show()
+                }.onFailure { error ->
+                    previousReminders.forEach { HubReminderWork.schedule(context, it) }
+                    Toast.makeText(context, "পুনরুদ্ধার ব্যর্থ: " + error.message, Toast.LENGTH_LONG).show()
+                }
             }
         }){Text("হ্যাঁ, পুনরুদ্ধার করুন")}},
         dismissButton={TextButton(onClick={showRestoreConfirm=false;pendingRestoreUri=null}){Text("বাতিল")}}
