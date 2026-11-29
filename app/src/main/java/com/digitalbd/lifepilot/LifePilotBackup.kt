@@ -9,6 +9,7 @@ import androidx.room.withTransaction
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.io.ByteArrayOutputStream
 
 /** Local, user-controlled JSON backup. No data leaves the device. */
 object LifePilotBackup {
@@ -57,7 +58,22 @@ object LifePilotBackup {
     suspend fun restore(context: Context, database: LifePilotDatabase, uri: Uri): Int {
         val input = context.contentResolver.openInputStream(uri)
             ?: throw IOException("নির্বাচিত ফাইলটি পড়া যাচ্ছে না")
-        val root = input.bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+        // Bound imported data to avoid unbounded memory use from malformed/hostile files.
+        val maxBackupBytes = 50L * 1024L * 1024L
+        val bytes = ByteArrayOutputStream()
+        input.use { stream ->
+            val buffer = ByteArray(8 * 1024)
+            var total = 0L
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                total += count
+                if (total > maxBackupBytes) throw IOException("ব্যাকআপ ফাইল ৫০ MB-এর বেশি; ছোট ফাইল নির্বাচন করুন")
+                bytes.write(buffer, 0, count)
+            }
+        }
+        val root = runCatching { JSONObject(bytes.toString(Charsets.UTF_8.name())) }
+            .getOrElse { throw IOException("ব্যাকআপ ফাইলটি সঠিক JSON নয়") }
         val backupVersion = root.optInt("version", -1)
         if (root.optString("format") != "LifePilotBackup" || backupVersion !in 1..2) {
             throw IOException("এটি সমর্থিত LifePilot ব্যাকআপ ফাইল নয়")
