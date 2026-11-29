@@ -463,6 +463,10 @@ class HubReminderWorker(context:Context,params:WorkerParameters):CoroutineWorker
         if(!item.isEnabled||item.isCompleted)return Result.success()
         val notificationAllowed = Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(applicationContext,Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED
+        if (!notificationAllowed) {
+            // Do not mark a one-time reminder complete if Android has blocked its notification.
+            return Result.retry()
+        }
         if(notificationAllowed) {
             val english = app.repository.appSettings.first()?.language == "English"
             val manager=applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
