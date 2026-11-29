@@ -107,6 +107,7 @@ class LifePilotRepository(
     // Routines
     val allRoutines: Flow<List<RoutineEntity>> = dao.observeRoutines()
     suspend fun insertRoutine(item: RoutineEntity) = dao.insertRoutine(item)
+    suspend fun getRoutine(id: Int): RoutineEntity? = dao.getRoutine(id)
     suspend fun updateRoutine(item: RoutineEntity) = dao.updateRoutine(item)
     suspend fun deleteRoutine(item: RoutineEntity) = dao.deleteRoutine(item)
     suspend fun saveRoutineLog(item: RoutineLogEntity) = dao.saveRoutineLog(item)
