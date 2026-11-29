@@ -23,7 +23,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DailyReviewEntity::class,
         AppSettingsEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class LifePilotDatabase : RoomDatabase() {
@@ -118,6 +118,17 @@ abstract class LifePilotDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE app_settings ADD COLUMN focusTimerRunning INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE app_settings ADD COLUMN focusTimerEndAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE app_settings ADD COLUMN focusTimerRemainingMs INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE app_settings ADD COLUMN focusTimerStartedAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE app_settings ADD COLUMN focusTimerElapsedBeforeMs INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE app_settings ADD COLUMN focusTimerPlannedMinutes INTEGER NOT NULL DEFAULT 25")
+            }
+        }
+
         @Volatile
         private var INSTANCE: LifePilotDatabase? = null
 
@@ -127,7 +138,7 @@ abstract class LifePilotDatabase : RoomDatabase() {
                     context.applicationContext,
                     LifePilotDatabase::class.java,
                     "lifepilot_database"
-                ).addMigrations(MIGRATION_1_2).build()
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
                 INSTANCE = instance
                 instance
             }
