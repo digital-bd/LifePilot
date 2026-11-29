@@ -454,9 +454,16 @@ class HubReminderWorker(context:Context,params:WorkerParameters):CoroutineWorker
         val notificationAllowed = Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(applicationContext,Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED
         if(notificationAllowed) {
+            val english = app.repository.appSettings.first()?.language == "English"
             val manager=applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel("life_reminders","LifePilot রিমাইন্ডার",NotificationManager.IMPORTANCE_DEFAULT))
-            val notification=NotificationCompat.Builder(applicationContext,"life_reminders").setSmallIcon(R.drawable.ic_notification).setContentTitle(item.title).setContentText(item.message.ifBlank{"নির্ধারিত সময় হয়েছে"}).setAutoCancel(true).build()
+            if(Build.VERSION.SDK_INT>=26) manager.createNotificationChannel(
+                NotificationChannel("life_reminders", if(english) "LifePilot reminders" else "LifePilot রিমাইন্ডার", NotificationManager.IMPORTANCE_DEFAULT)
+            )
+            val notification=NotificationCompat.Builder(applicationContext,"life_reminders")
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(item.title)
+                .setContentText(item.message.ifBlank { if(english) "It’s time for your scheduled reminder" else "নির্ধারিত সময় হয়েছে" })
+                .setAutoCancel(true).build()
             manager.notify(100000+id,notification)
         }
         val nextAt = when(item.repeatType) {
