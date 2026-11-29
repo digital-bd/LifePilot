@@ -194,7 +194,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 if (habits.isEmpty()) Text(T("নতুন অভ্যাস যোগ করে প্রতিদিনের অগ্রগতি লিখে রাখুন।","Add a habit to track your daily progress."))
                 Column { habits.forEach { h ->
                     val logs by repository.observeHabitLogs(h.id).collectAsState(initial=emptyList())
-                    val streak = HabitStreakCalculator.calculate(logs, h.frequency)
+                    val streak = HabitStreakCalculator.calculateHabitStreak(logs, h.frequency)
                     val todayDone = logs.any { it.isCompleted && isSameLocalDay(it.date,System.currentTimeMillis()) }
                     Card(Modifier.fillMaxWidth().padding(vertical=4.dp)) {
                         Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
