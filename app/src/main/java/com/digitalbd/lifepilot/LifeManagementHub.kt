@@ -105,6 +105,10 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var editingReminderId by remember { mutableIntStateOf(0) }
     var editingJournalId by remember { mutableIntStateOf(0) }
     var editingRoutineId by remember { mutableIntStateOf(0) }
+    var editingHabitId by remember { mutableIntStateOf(0) }
+    var habitCategory by remember { mutableStateOf("ব্যক্তিগত") }
+    var habitFrequency by remember { mutableStateOf("প্রতিদিন") }
+    var habitTargetCount by remember { mutableIntStateOf(1) }
     var editingReviewId by remember { mutableIntStateOf(0) }
     var gratitude by remember { mutableStateOf("") }
     var tomorrowPriority by remember { mutableStateOf("") }
@@ -218,7 +222,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Text(T("অভ্যাস","অভ্যাস"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                 HorizontalDivider()
 
-                Row { Text(T("দৈনিক অভ্যাস","Daily habits"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="habit"}){Text(T("+ যোগ","+ Add"))} }
+                Row { Text(T("দৈনিক অভ্যাস","Daily habits"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";editingHabitId=0;habitCategory="ব্যক্তিগত";habitFrequency="প্রতিদিন";habitTargetCount=1;dialog="habit"}){Text(T("+ যোগ","+ Add"))} }
                 if (habits.isEmpty()) Text(T("নতুন অভ্যাস যোগ করে প্রতিদিনের অগ্রগতি লিখে রাখুন।","Add a habit to track your daily progress."))
                 Column { habits.forEach { h ->
                     val logs by repository.observeHabitLogs(h.id).collectAsState(initial=emptyList())
@@ -240,6 +244,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                                     else repository.insertHabitLog(existing.copy(completedCount=h.targetCount,isCompleted=true,updatedAt=System.currentTimeMillis()))
                                 }}) { Text(if(todayDone)T("আজ সম্পন্ন","Done today") else T("আজ সম্পন্ন করুন","Complete today")) }
                                 TextButton(onClick={scope.launch{repository.updateHabit(h.copy(isActive=!h.isActive))}}){Text(if(h.isActive)T("বন্ধ","Pause") else T("চালু","Enable"))}
+                                TextButton(onClick={habitCategory=h.category;habitFrequency=h.frequency;habitTargetCount=h.targetCount;title=h.title;details=h.description;editingHabitId=h.id;dialog="editHabit"}){Text(T("সম্পাদনা","Edit"))}
                                 TextButton(onClick={scope.launch{repository.deleteHabit(h)}}){Text(T("মুছুন","Delete"))}
                             }
                         } } } }
@@ -472,10 +477,18 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     )
     if(dialog.isNotEmpty()) AlertDialog(
         onDismissRequest={dialog=""},
-        title={Text(when(dialog){"habit"->T("নতুন অভ্যাস","New habit");"routine"->T("নতুন রুটিন","New routine");"editRoutine"->T("রুটিন সম্পাদনা","Edit routine");"reminder"->T("নতুন রিমাইন্ডার","New reminder");"editReminder"->T("রিমাইন্ডার সম্পাদনা","Edit reminder");"journal"->T("জার্নাল লেখা","Journal entry");"editJournal"->T("জার্নাল সম্পাদনা","Edit journal entry");else->T("আজকের পর্যালোচনা","Today’s review")})},
+        title={Text(when(dialog){"habit"->T("নতুন অভ্যাস","New habit");"editHabit"->T("অভ্যাস সম্পাদনা","Edit habit");"routine"->T("নতুন রুটিন","New routine");"editRoutine"->T("রুটিন সম্পাদনা","Edit routine");"reminder"->T("নতুন রিমাইন্ডার","New reminder");"editReminder"->T("রিমাইন্ডার সম্পাদনা","Edit reminder");"journal"->T("জার্নাল লেখা","Journal entry");"editJournal"->T("জার্নাল সম্পাদনা","Edit journal entry");else->T("আজকের পর্যালোচনা","Today’s review")})},
         text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(title,{title=it},label={Text(T("শিরোনাম","Title"))})
             OutlinedTextField(details,{details=it},label={Text(T("বিবরণ","Description"))},minLines=3)
+            if(dialog=="habit" || dialog=="editHabit") {
+                Text(T("অভ্যাসের বিভাগ","Habit category"))
+                Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { listOf("ব্যক্তিগত","স্বাস্থ্য","পড়াশোনা","কর্মজীবন","ইবাদত","অন্যান্য").forEach { v -> FilterChip(selected=habitCategory==v,onClick={habitCategory=v},label={Text(v)}) } }
+                Text(T("পুনরাবৃত্তি","Frequency"))
+                Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { listOf("প্রতিদিন","সাপ্তাহিক").forEach { v -> FilterChip(selected=habitFrequency==v,onClick={habitFrequency=v},label={Text(if(v=="প্রতিদিন")T("প্রতিদিন","Daily") else T("সাপ্তাহিক","Weekly"))}) } }
+                Text(T("লক্ষ্যমাত্রা: $habitTargetCount","Target count: $habitTargetCount"))
+                Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { listOf(1,2,3,5,10).forEach { v -> FilterChip(selected=habitTargetCount==v,onClick={habitTargetCount=v},label={Text(v.toString())}) } }
+            }
             if(dialog=="review") {
                 OutlinedTextField(gratitude,{gratitude=it},label={Text(T("আজ কিসের জন্য কৃতজ্ঞ?","What are you grateful for?"))},minLines=2)
                 OutlinedTextField(tomorrowPriority,{tomorrowPriority=it},label={Text(T("আগামীকালের অগ্রাধিকার","Tomorrow’s priority"))},minLines=2)
@@ -506,6 +519,10 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             val savedGratitude = gratitude
             val savedTomorrowPriority = tomorrowPriority
             val savedMood = reviewMood
+            val savedHabitCategory = habitCategory
+            val savedHabitFrequency = habitFrequency
+            val savedHabitTargetCount = habitTargetCount
+            val savedHabitId = editingHabitId
             val savedRoutineFrequency = routineFrequency
             val savedRoutineDays = routineDays.toSet()
             val savedRoutineTime = routineTime
@@ -523,7 +540,11 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             scope.launch {
                 runCatching {
                     when (action) {
-                        "habit" -> repository.insertHabit(HabitEntity(title=savedTitle, description=savedDetails))
+                        "habit" -> repository.insertHabit(HabitEntity(title=savedTitle, description=savedDetails, category=savedHabitCategory, frequency=savedHabitFrequency, targetCount=savedHabitTargetCount))
+                        "editHabit" -> {
+                            val current = habits.firstOrNull { it.id == savedHabitId } ?: throw IllegalStateException("Habit not found")
+                            repository.updateHabit(current.copy(title=savedTitle, description=savedDetails, category=savedHabitCategory, frequency=savedHabitFrequency, targetCount=savedHabitTargetCount))
+                        }
                         "routine", "editRoutine" -> {
                             val validTime = Regex("^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$").matches(savedRoutineTime)
                             if (!validTime || (savedRoutineFrequency != "প্রতিদিন" && savedRoutineDays.isEmpty())) throw IllegalArgumentException(if (isEnglish) "Enter a valid time and select at least one weekday" else "সময় ঠিকভাবে দিন এবং সাপ্তাহিক হলে অন্তত একটি দিন নির্বাচন করুন")
