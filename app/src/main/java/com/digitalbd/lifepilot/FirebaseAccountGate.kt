@@ -55,7 +55,7 @@ internal fun FirebaseAccountGate(
 
     var user by remember { mutableStateOf(auth.currentUser) }
     var verified by remember { mutableStateOf(auth.currentUser?.isEmailVerified == true) }
-    var mode by remember { mutableStateOf(AccountMode.SIGN_IN) }
+    var mode by remember { mutableStateOf(AccountMode.REGISTER) }
     var displayName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf(auth.currentUser?.email.orEmpty()) }
     var password by remember { mutableStateOf("") }
