@@ -116,11 +116,10 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             remaining = (endAt - System.currentTimeMillis()).coerceAtLeast(0L)
             if (remaining == 0L) {
                 val completedAt = System.currentTimeMillis()
-                val actualMs = (elapsedBeforePause + (completedAt - timerStartedAt - elapsedBeforePause.coerceAtMost(completedAt - timerStartedAt))).coerceAtLeast(0L)
                 running = false
                 repository.insertFocusSession(FocusSessionEntity(
                     plannedDurationMinutes = focusMinutes,
-                    actualDurationSeconds = (focusMinutes * 60L).coerceAtMost(actualMs / 1000L).toInt(),
+                    actualDurationSeconds = focusMinutes * 60,
                     startedAt = timerStartedAt,
                     completedAt = completedAt,
                     isCompleted = true
