@@ -389,7 +389,10 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Row { listOf("system" to T("সিস্টেম","System"),"light" to T("লাইট","Light"),"dark" to T("ডার্ক","Dark")).forEach { (v,label) -> FilterChip(selected=(settings?.themeMode?: "system")==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(themeMode=v,updatedAt=System.currentTimeMillis()))}},label={Text(label)},modifier=Modifier.padding(end=6.dp)) } }
                 Text(T("ডিফল্ট রিমাইন্ডার","Default reminder"))
                 Row { listOf(5,10,15,30).forEach { v -> FilterChip(selected=(settings?.defaultReminderMinutes?:10)==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(defaultReminderMinutes=v,updatedAt=System.currentTimeMillis()))}},label={Text("$v "+T("মিনিট","minutes"))},modifier=Modifier.padding(end=4.dp)) } }
-                Text(T("ফোকাস লক্ষ্য: ${settings?.dailyFocusGoalMinutes?:120} মিনিট/দিন","Daily focus goal: ${settings?.dailyFocusGoalMinutes?:120} minutes"))
+                Text(T("দৈনিক ফোকাস লক্ষ্য","Daily focus goal"))
+                Row { listOf(60,90,120,180,240).forEach { v -> FilterChip(selected=(settings?.dailyFocusGoalMinutes?:120)==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(dailyFocusGoalMinutes=v,updatedAt=System.currentTimeMillis()))}},label={Text("$v "+T("মিনিট","min"))},modifier=Modifier.padding(end=4.dp)) } }
+                Text(T("ফোকাস সেশনের সময়","Focus session length"))
+                Row { listOf(25,30,45,60).forEach { v -> FilterChip(selected=(settings?.focusWorkMinutes?:25)==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(focusWorkMinutes=v,focusTimerPlannedMinutes=v,focusTimerRemainingMs=if(settings?.focusTimerRunning==true) settings!!.focusTimerRemainingMs else v*60000L,updatedAt=System.currentTimeMillis()))}},label={Text("$v "+T("মিনিট","min"))},modifier=Modifier.padding(end=4.dp)) } }
                 Text(T("পছন্দগুলো এই ডিভাইসে সংরক্ষিত হচ্ছে।","Your preferences are saved on this device."))
                 HorizontalDivider(Modifier.padding(vertical=10.dp))
                 Text(T("ডেটা ব্যাকআপ ও পুনরুদ্ধার","Data backup and restore"), style=MaterialTheme.typography.titleMedium)
