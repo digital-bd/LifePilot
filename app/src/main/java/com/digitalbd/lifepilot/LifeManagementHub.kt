@@ -109,13 +109,17 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var gratitude by remember { mutableStateOf("") }
     var tomorrowPriority by remember { mutableStateOf("") }
     var reviewMood by remember { mutableStateOf("") }
+    var profileEmail by remember { mutableStateOf("") }
+    var profileEducation by remember { mutableStateOf("") }
+    var profileWorkHours by remember { mutableIntStateOf(8) }
+    var profileFocusGoal by remember { mutableIntStateOf(120) }
     var reminderDelayMinutes by remember { mutableStateOf("5") }
     var reminderRepeatType by remember { mutableStateOf("একবার") }
     var routineFrequency by remember { mutableStateOf("প্রতিদিন") }
     var routineDays by remember { mutableStateOf(setOf<Int>()) }
     var routineTime by remember { mutableStateOf("08:00") }
     var focusMinutes by remember { mutableIntStateOf(25) }
-    LaunchedEffect(profile) { if (profile != null && tab == "প্রোফাইল") { title = profile!!.name; details = profile!!.profession } }
+    LaunchedEffect(profile) { if (profile != null && tab == "প্রোফাইল") { title = profile!!.name; details = profile!!.profession; profileEmail=profile!!.email; profileEducation=profile!!.education; profileWorkHours=profile!!.dailyWorkHours; profileFocusGoal=profile!!.dailyFocusGoalMinutes } }
     LaunchedEffect(routines) { routines.forEach { RoutineReminderScheduler.schedule(context, it) } }
     var showRestoreConfirm by remember { mutableStateOf(false) }
     var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
@@ -142,6 +146,10 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
         if (tab == "প্রোফাইল") {
             title = profile?.name.orEmpty()
             details = profile?.profession.orEmpty()
+            profileEmail = profile?.email.orEmpty()
+            profileEducation = profile?.education.orEmpty()
+            profileWorkHours = profile?.dailyWorkHours ?: 8
+            profileFocusGoal = profile?.dailyFocusGoalMinutes ?: 120
         }
     }
 
@@ -327,7 +335,13 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Text(T("প্রোফাইল","Profile"),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
                 OutlinedTextField(title,{title=it},label={Text(T("আপনার নাম","Your name"))},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(details,{details=it},label={Text(T("পেশা","Profession"))},modifier=Modifier.fillMaxWidth())
-                Button(onClick={scope.launch{repository.saveProfile((profile?:ProfileEntity()).copy(name=title,profession=details,updatedAt=System.currentTimeMillis()))}}){Text(T("সংরক্ষণ","Save"))}
+                OutlinedTextField(profileEmail,{profileEmail=it},label={Text(T("ইমেইল (ঐচ্ছিক)","Email (optional)"))},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(profileEducation,{profileEducation=it},label={Text(T("শিক্ষাগত যোগ্যতা","Education"))},modifier=Modifier.fillMaxWidth())
+                Text(T("দৈনিক কাজের সময়: $profileWorkHours ঘণ্টা","Daily work hours: $profileWorkHours hours"))
+                Row { listOf(4,6,8,10,12).forEach { h -> FilterChip(selected=profileWorkHours==h,onClick={profileWorkHours=h},label={Text("$h")},modifier=Modifier.padding(end=4.dp)) } }
+                Text(T("দৈনিক ফোকাস লক্ষ্য: $profileFocusGoal মিনিট","Daily focus goal: $profileFocusGoal minutes"))
+                Row { listOf(60,90,120,180,240).forEach { m -> FilterChip(selected=profileFocusGoal==m,onClick={profileFocusGoal=m},label={Text("$m")},modifier=Modifier.padding(end=4.dp)) } }
+                Button(onClick={scope.launch{repository.saveProfile((profile?:ProfileEntity()).copy(name=title,profession=details,email=profileEmail,education=profileEducation,dailyWorkHours=profileWorkHours,dailyFocusGoalMinutes=profileFocusGoal,updatedAt=System.currentTimeMillis()))}}){Text(T("সংরক্ষণ","Save"))}
             }
             "রিপোর্ট" -> {
                 var reportPeriod by remember { mutableStateOf("সপ্তাহ") }
