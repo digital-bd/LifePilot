@@ -339,23 +339,23 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Text(T("আপনার অগ্রগতির সারাংশ","Your progress summary"),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     listOf("সপ্তাহ","মাস").forEach { period ->
-                        FilterChip(selected=reportPeriod==period,onClick={reportPeriod=period},label={Text("গত ৭ দিন".takeIf{period=="সপ্তাহ"} ?: "গত ৩০ দিন")})
+                        FilterChip(selected=reportPeriod==period,onClick={reportPeriod=period},label={Text(if(period=="সপ্তাহ")T("গত ৭ দিন","Last 7 days") else T("গত ৩০ দিন","Last 30 days"))})
                     }
                 }
                 Card(Modifier.fillMaxWidth().padding(vertical=4.dp)) {
                     Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         Text(T("সময়ের ভিত্তিতে অগ্রগতি","Progress over time"),style=MaterialTheme.typography.titleMedium)
-                        ReportMetric("সম্পন্ন কাজ",tasksDone.toString())
-                        ReportMetric("সম্পন্ন অভ্যাস-দিন",habitDays.toString())
-                        ReportMetric("ফোকাস সময়",(focusSeconds/3600).toString()+" ঘণ্টা "+((focusSeconds%3600)/60)+" মিনিট")
+                        ReportMetric(T("সম্পন্ন কাজ","Completed tasks"),tasksDone.toString())
+                        ReportMetric(T("সম্পন্ন অভ্যাস-দিন","Completed habit-days"),habitDays.toString())
+                        ReportMetric(T("ফোকাস সময়","Focus time"),if(LocalAppEnglish.current)(focusSeconds/3600).toString()+"h "+((focusSeconds%3600)/60)+"m" else (focusSeconds/3600).toString()+" ঘণ্টা "+((focusSeconds%3600)/60)+" মিনিট")
                         Divider()
                         Text(T("সামগ্রিক অবস্থা","Overall summary"),style=MaterialTheme.typography.titleMedium)
-                        ReportMetric("মোট অভ্যাস",habits.size.toString())
-                        ReportMetric("সক্রিয় রুটিন",routines.count{it.isActive}.toString())
-                        ReportMetric("সক্রিয় রিমাইন্ডার",reminders.count{it.isEnabled}.toString())
-                        ReportMetric("জার্নাল লেখা",journals.size.toString())
-                        ReportMetric("দৈনিক পর্যালোচনা",reviews.size.toString())
-                        ReportMetric("সম্পন্ন ফোকাস সেশন",sessions.count{it.isCompleted}.toString())
+                        ReportMetric(T("মোট অভ্যাস","Total habits"),habits.size.toString())
+                        ReportMetric(T("সক্রিয় রুটিন","Active routines"),routines.count{it.isActive}.toString())
+                        ReportMetric(T("সক্রিয় রিমাইন্ডার","Active reminders"),reminders.count{it.isEnabled}.toString())
+                        ReportMetric(T("জার্নাল লেখা","Journal entries"),journals.size.toString())
+                        ReportMetric(T("দৈনিক পর্যালোচনা","Daily reviews"),reviews.size.toString())
+                        ReportMetric(T("সম্পন্ন ফোকাস সেশন","Completed focus sessions"),sessions.count{it.isCompleted}.toString())
                     }
                 }
                 Text(T("সময়ভিত্তিক হিসাব স্থানীয়ভাবে সংরক্ষিত কাজ, অভ্যাস ও ফোকাস সেশনের তথ্য থেকে তৈরি।","Time-based metrics are calculated from tasks, habits and focus sessions stored on this device."))
