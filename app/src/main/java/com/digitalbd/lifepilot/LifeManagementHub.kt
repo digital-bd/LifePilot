@@ -99,7 +99,6 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     val sessions by repository.allFocusSessions.collectAsState(initial = emptyList())
     val profile by repository.profile.collectAsState(initial = null)
     val settings by repository.appSettings.collectAsState(initial = null)
-    var tab by remember { mutableStateOf("অভ্যাস") }
     var dialog by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var details by remember { mutableStateOf("") }
@@ -110,6 +109,8 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var gratitude by remember { mutableStateOf("") }
     var tomorrowPriority by remember { mutableStateOf("") }
     var reviewMood by remember { mutableStateOf("") }
+    var profileName by remember { mutableStateOf("") }
+    var profileProfession by remember { mutableStateOf("") }
     var profileEmail by remember { mutableStateOf("") }
     var profileEducation by remember { mutableStateOf("") }
     var profileWorkHours by remember { mutableIntStateOf(8) }
@@ -120,7 +121,6 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var routineDays by remember { mutableStateOf(setOf<Int>()) }
     var routineTime by remember { mutableStateOf("08:00") }
     var focusMinutes by remember { mutableIntStateOf(25) }
-    LaunchedEffect(profile) { if (profile != null && tab == "প্রোফাইল") { title = profile!!.name; details = profile!!.profession; profileEmail=profile!!.email; profileEducation=profile!!.education; profileWorkHours=profile!!.dailyWorkHours; profileFocusGoal=profile!!.dailyFocusGoalMinutes } }
     LaunchedEffect(routines) { routines.forEach { RoutineReminderScheduler.schedule(context, it) } }
     LaunchedEffect(reminders) { reminders.forEach { HubReminderWork.schedule(context, it) } }
     var showRestoreConfirm by remember { mutableStateOf(false) }
@@ -144,15 +144,13 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var elapsedBeforePause by remember { mutableLongStateOf(0L) }
     var timerLoaded by remember { mutableStateOf(false) }
 
-    LaunchedEffect(tab, profile?.updatedAt) {
-        if (tab == "প্রোফাইল") {
-            title = profile?.name.orEmpty()
-            details = profile?.profession.orEmpty()
-            profileEmail = profile?.email.orEmpty()
-            profileEducation = profile?.education.orEmpty()
-            profileWorkHours = profile?.dailyWorkHours ?: 8
-            profileFocusGoal = profile?.dailyFocusGoalMinutes ?: 120
-        }
+    LaunchedEffect(profile?.updatedAt) {
+        profileName = profile?.name.orEmpty()
+        profileProfession = profile?.profession.orEmpty()
+        profileEmail = profile?.email.orEmpty()
+        profileEducation = profile?.education.orEmpty()
+        profileWorkHours = profile?.dailyWorkHours ?: 8
+        profileFocusGoal = profile?.dailyFocusGoalMinutes ?: 120
     }
 
     LaunchedEffect(settings) {
@@ -353,8 +351,8 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
 
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(T("প্রোফাইল","Profile"),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
-                OutlinedTextField(title,{title=it},label={Text(T("আপনার নাম","Your name"))},modifier=Modifier.fillMaxWidth())
-                OutlinedTextField(details,{details=it},label={Text(T("পেশা","Profession"))},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(profileName,{profileName=it},label={Text(T("আপনার নাম","Your name"))},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(profileProfession,{profileProfession=it},label={Text(T("পেশা","Profession"))},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(profileEmail,{profileEmail=it},label={Text(T("ইমেইল (ঐচ্ছিক)","Email (optional)"))},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(profileEducation,{profileEducation=it},label={Text(T("শিক্ষাগত যোগ্যতা","Education"))},modifier=Modifier.fillMaxWidth())
                 Text(T("দৈনিক কাজের সময়: $profileWorkHours ঘণ্টা","Daily work hours: $profileWorkHours hours"))
@@ -362,10 +360,10 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Text(T("দৈনিক ফোকাস লক্ষ্য: $profileFocusGoal মিনিট","Daily focus goal: $profileFocusGoal minutes"))
                 Row { listOf(60,90,120,180,240).forEach { m -> FilterChip(selected=profileFocusGoal==m,onClick={profileFocusGoal=m},label={Text("$m")},modifier=Modifier.padding(end=4.dp)) } }
                 Button(onClick={
-                    val name = title.trim()
+                    val name = profileName.trim()
                     if (name.isBlank()) Toast.makeText(context, if (isEnglish) "Enter your name" else "আপনার নাম লিখুন", Toast.LENGTH_SHORT).show()
                     else scope.launch {
-                        runCatching { repository.saveProfile((profile ?: ProfileEntity()).copy(name=name, profession=details.trim(), email=profileEmail.trim(), education=profileEducation.trim(), dailyWorkHours=profileWorkHours, dailyFocusGoalMinutes=profileFocusGoal, updatedAt=System.currentTimeMillis())) }
+                        runCatching { repository.saveProfile((profile ?: ProfileEntity()).copy(name=name, profession=profileProfession.trim(), email=profileEmail.trim(), education=profileEducation.trim(), dailyWorkHours=profileWorkHours, dailyFocusGoalMinutes=profileFocusGoal, updatedAt=System.currentTimeMillis())) }
                             .onSuccess { Toast.makeText(context, if (isEnglish) "Profile saved" else "প্রোফাইল সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show() }
                             .onFailure { error -> Toast.makeText(context, (if (isEnglish) "Profile save failed: " else "প্রোফাইল সংরক্ষণ হয়নি: ") + (error.message ?: ""), Toast.LENGTH_LONG).show() }
                     }
