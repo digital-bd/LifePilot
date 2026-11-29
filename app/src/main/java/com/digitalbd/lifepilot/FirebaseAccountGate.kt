@@ -47,6 +47,8 @@ internal fun FirebaseAccountGate(
     val auth = remember { FirebaseAuth.getInstance() }
     val scope = rememberCoroutineScope()
     val profile by repository.profile.collectAsState(initial = null)
+    val isEnglish = LocalAppEnglish.current
+    fun tr(bangla: String, english: String): String = if (isEnglish) english else bangla
 
     var user by remember { mutableStateOf(auth.currentUser) }
     var verified by remember { mutableStateOf(auth.currentUser?.isEmailVerified == true) }
@@ -108,7 +110,7 @@ internal fun FirebaseAccountGate(
         Column(Modifier.fillMaxSize()) {
             cloudWarning?.let {
                 Text(
-                    T("ক্লাউড প্রোফাইল সিঙ্ক হয়নি: $it", "Cloud profile sync failed: $it"),
+                    tr("ক্লাউড প্রোফাইল সিঙ্ক হয়নি: $it", "Cloud profile sync failed: $it"),
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
@@ -127,15 +129,15 @@ internal fun FirebaseAccountGate(
             Text("LifePilot", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(8.dp))
             Text(
-                if (user != null) T("ইমেইল যাচাই করুন", "Verify your email")
-                else if (mode == AccountMode.REGISTER) T("নতুন অ্যাকাউন্ট তৈরি করুন", "Create your account")
-                else T("আপনার অ্যাকাউন্টে প্রবেশ করুন", "Sign in to LifePilot"),
+                if (user != null) tr("ইমেইল যাচাই করুন", "Verify your email")
+                else if (mode == AccountMode.REGISTER) tr("নতুন অ্যাকাউন্ট তৈরি করুন", "Create your account")
+                else tr("আপনার অ্যাকাউন্টে প্রবেশ করুন", "Sign in to LifePilot"),
                 style = MaterialTheme.typography.titleLarge
             )
             Spacer(Modifier.height(8.dp))
 
             if (user != null && !verified) {
-                Text(T(
+                Text(tr(
                     "আপনার ইমেইল ঠিকানায় যাচাই লিংক পাঠানো হয়েছে। ইনবক্স ও স্প্যাম ফোল্ডার দেখুন।",
                     "A verification link has been sent to your email. Check your inbox and spam folder."
                 ))
@@ -152,58 +154,58 @@ internal fun FirebaseAccountGate(
                                 val refreshed = auth.currentUser
                                 if (refreshed?.isEmailVerified == true) {
                                     showVerifiedAccount(refreshed)
-                                    message = T("ইমেইল যাচাই সফল হয়েছে।", "Email verified successfully.")
+                                    message = tr("ইমেইল যাচাই সফল হয়েছে।", "Email verified successfully.")
                                 } else {
-                                    message = T("এখনো যাচাই হয়নি। ইমেইলের লিংকে ক্লিক করে আবার চেষ্টা করুন।", "Email is not verified yet. Open the email link and try again.")
+                                    message = tr("এখনো যাচাই হয়নি। ইমেইলের লিংকে ক্লিক করে আবার চেষ্টা করুন।", "Email is not verified yet. Open the email link and try again.")
                                 }
                             } else {
-                                message = task.exception?.localizedMessage ?: T("যাচাই অবস্থা দেখা যায়নি।", "Could not refresh verification status.")
+                                message = task.exception?.localizedMessage ?: tr("যাচাই অবস্থা দেখা যায়নি।", "Could not refresh verification status.")
                             }
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(T("যাচাই সম্পন্ন হয়েছে", "I've verified my email")) }
+                ) { Text(tr("যাচাই সম্পন্ন হয়েছে", "I've verified my email")) }
                 TextButton(
                     enabled = !busy,
                     onClick = {
                         busy = true
                         auth.currentUser?.sendEmailVerification()?.addOnCompleteListener { task ->
                             busy = false
-                            message = if (task.isSuccessful) T("নতুন যাচাই ইমেইল পাঠানো হয়েছে।", "A new verification email was sent.")
-                            else task.exception?.localizedMessage ?: T("ইমেইল পাঠানো যায়নি।", "Could not send verification email.")
+                            message = if (task.isSuccessful) tr("নতুন যাচাই ইমেইল পাঠানো হয়েছে।", "A new verification email was sent.")
+                            else task.exception?.localizedMessage ?: tr("ইমেইল পাঠানো যায়নি।", "Could not send verification email.")
                         } ?: run { busy = false }
                     }
-                ) { Text(T("আবার যাচাই ইমেইল পাঠান", "Resend verification email")) }
+                ) { Text(tr("আবার যাচাই ইমেইল পাঠান", "Resend verification email")) }
                 TextButton(onClick = {
                     auth.signOut()
                     user = null
                     verified = false
                     password = ""
                     message = null
-                }) { Text(T("অন্য অ্যাকাউন্ট ব্যবহার করুন", "Use another account")) }
+                }) { Text(tr("অন্য অ্যাকাউন্ট ব্যবহার করুন", "Use another account")) }
             } else {
                 if (mode == AccountMode.REGISTER) {
                     OutlinedTextField(
                         value = displayName, onValueChange = { displayName = it },
-                        label = { Text(T("আপনার নাম (ঐচ্ছিক)", "Your name (optional)")) },
+                        label = { Text(tr("আপনার নাম (ঐচ্ছিক)", "Your name (optional)")) },
                         singleLine = true, modifier = Modifier.fillMaxWidth()
                     )
                 }
                 OutlinedTextField(
                     value = email, onValueChange = { email = it.trim() },
-                    label = { Text(T("ইমেইল / Gmail", "Email / Gmail")) },
+                    label = { Text(tr("ইমেইল / Gmail", "Email / Gmail")) },
                     singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = password, onValueChange = { password = it },
-                    label = { Text(T("পাসওয়ার্ড", "Password")) },
+                    label = { Text(tr("পাসওয়ার্ড", "Password")) },
                     singleLine = true, visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (mode == AccountMode.REGISTER) {
                     OutlinedTextField(
                         value = confirmPassword, onValueChange = { confirmPassword = it },
-                        label = { Text(T("পাসওয়ার্ড নিশ্চিত করুন", "Confirm password")) },
+                        label = { Text(tr("পাসওয়ার্ড নিশ্চিত করুন", "Confirm password")) },
                         singleLine = true, visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -216,11 +218,11 @@ internal fun FirebaseAccountGate(
                         val cleanEmail = email.trim()
                         when {
                             cleanEmail.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches() ->
-                                message = T("সঠিক ইমেইল ঠিকানা লিখুন।", "Enter a valid email address.")
+                                message = tr("সঠিক ইমেইল ঠিকানা লিখুন।", "Enter a valid email address.")
                             password.length < 6 ->
-                                message = T("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।", "Password must be at least 6 characters.")
+                                message = tr("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।", "Password must be at least 6 characters.")
                             mode == AccountMode.REGISTER && password != confirmPassword ->
-                                message = T("দুটি পাসওয়ার্ড মিলছে না।", "The passwords do not match.")
+                                message = tr("দুটি পাসওয়ার্ড মিলছে না।", "The passwords do not match.")
                             else -> {
                                 busy = true
                                 val operation = if (mode == AccountMode.REGISTER)
@@ -229,12 +231,12 @@ internal fun FirebaseAccountGate(
                                 operation.addOnCompleteListener { task ->
                                     if (!task.isSuccessful) {
                                         busy = false
-                                        message = task.exception?.localizedMessage ?: T("অ্যাকাউন্ট প্রক্রিয়া সম্পন্ন হয়নি।", "Account operation failed.")
+                                        message = task.exception?.localizedMessage ?: tr("অ্যাকাউন্ট প্রক্রিয়া সম্পন্ন হয়নি।", "Account operation failed.")
                                     } else {
                                         val account = auth.currentUser
                                         if (account == null) {
                                             busy = false
-                                            message = T("অ্যাকাউন্ট পাওয়া যায়নি। আবার চেষ্টা করুন।", "Account session was not found. Please retry.")
+                                            message = tr("অ্যাকাউন্ট পাওয়া যায়নি। আবার চেষ্টা করুন।", "Account session was not found. Please retry.")
                                         } else if (mode == AccountMode.REGISTER) {
                                             val sendVerification = {
                                                 account.sendEmailVerification().addOnCompleteListener { verifyTask ->
@@ -242,8 +244,8 @@ internal fun FirebaseAccountGate(
                                                     user = auth.currentUser
                                                     verified = false
                                                     message = if (verifyTask.isSuccessful)
-                                                        T("অ্যাকাউন্ট তৈরি হয়েছে। ইমেইল যাচাই করে এগিয়ে যান।", "Account created. Verify your email to continue.")
-                                                    else verifyTask.exception?.localizedMessage ?: T("অ্যাকাউন্ট তৈরি হয়েছে, তবে যাচাই ইমেইল পাঠানো যায়নি। আবার পাঠান।", "Account created, but verification email could not be sent. Resend it.")
+                                                        tr("অ্যাকাউন্ট তৈরি হয়েছে। ইমেইল যাচাই করে এগিয়ে যান।", "Account created. Verify your email to continue.")
+                                                    else verifyTask.exception?.localizedMessage ?: tr("অ্যাকাউন্ট তৈরি হয়েছে, তবে যাচাই ইমেইল পাঠানো যায়নি। আবার পাঠান।", "Account created, but verification email could not be sent. Resend it.")
                                                 }
                                             }
                                             if (displayName.isNotBlank()) {
@@ -260,7 +262,7 @@ internal fun FirebaseAccountGate(
                                                     busy = false
                                                     user = auth.currentUser
                                                     verified = false
-                                                    message = T("আপনার ইমেইল এখনো যাচাই হয়নি। যাচাই লিংক পাঠানো হয়েছে।", "Your email is not verified yet. A verification link has been sent.")
+                                                    message = tr("আপনার ইমেইল এখনো যাচাই হয়নি। যাচাই লিংক পাঠানো হয়েছে।", "Your email is not verified yet. A verification link has been sent.")
                                                 }
                                             }
                                         }
@@ -272,7 +274,7 @@ internal fun FirebaseAccountGate(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (busy) CircularProgressIndicator()
-                    else Text(if (mode == AccountMode.REGISTER) T("রেজিস্টার করুন", "Create account") else T("লগইন করুন", "Sign in"))
+                    else Text(if (mode == AccountMode.REGISTER) tr("রেজিস্টার করুন", "Create account") else tr("লগইন করুন", "Sign in"))
                 }
                 if (mode == AccountMode.SIGN_IN) {
                     TextButton(
@@ -280,17 +282,17 @@ internal fun FirebaseAccountGate(
                         onClick = {
                             val cleanEmail = email.trim()
                             if (cleanEmail.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
-                                message = T("আগে সঠিক ইমেইল লিখুন।", "Enter a valid email first.")
+                                message = tr("আগে সঠিক ইমেইল লিখুন।", "Enter a valid email first.")
                             } else {
                                 busy = true
                                 auth.sendPasswordResetEmail(cleanEmail).addOnCompleteListener { task ->
                                     busy = false
-                                    message = if (task.isSuccessful) T("পাসওয়ার্ড রিসেটের ইমেইল পাঠানো হয়েছে।", "Password reset email sent.")
-                                    else task.exception?.localizedMessage ?: T("রিসেট ইমেইল পাঠানো যায়নি।", "Could not send reset email.")
+                                    message = if (task.isSuccessful) tr("পাসওয়ার্ড রিসেটের ইমেইল পাঠানো হয়েছে।", "Password reset email sent.")
+                                    else task.exception?.localizedMessage ?: tr("রিসেট ইমেইল পাঠানো যায়নি।", "Could not send reset email.")
                                 }
                             }
                         }
-                    ) { Text(T("পাসওয়ার্ড ভুলে গেছেন?", "Forgot password?")) }
+                    ) { Text(tr("পাসওয়ার্ড ভুলে গেছেন?", "Forgot password?")) }
                 }
                 TextButton(
                     enabled = !busy,
@@ -299,7 +301,7 @@ internal fun FirebaseAccountGate(
                         message = null
                     }
                 ) {
-                    Text(if (mode == AccountMode.SIGN_IN) T("নতুন অ্যাকাউন্ট তৈরি করুন", "Create a new account") else T("আগে অ্যাকাউন্ট আছে? লগইন করুন", "Already have an account? Sign in"))
+                    Text(if (mode == AccountMode.SIGN_IN) tr("নতুন অ্যাকাউন্ট তৈরি করুন", "Create a new account") else tr("আগে অ্যাকাউন্ট আছে? লগইন করুন", "Already have an account? Sign in"))
                 }
             }
 
@@ -313,7 +315,7 @@ internal fun FirebaseAccountGate(
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                T("আপনার আগের স্থানীয় ডেটা এই রেজিস্ট্রেশন ধাপে মুছে ফেলা হয় না।", "Your existing on-device data is not deleted by this registration step."),
+                tr("আপনার আগের স্থানীয় ডেটা এই রেজিস্ট্রেশন ধাপে মুছে ফেলা হয় না।", "Your existing on-device data is not deleted by this registration step."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
