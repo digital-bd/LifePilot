@@ -33,10 +33,10 @@ import java.util.Locale
 private val Navy = Color(0xFF172B4D)
 private val Gold = Color(0xFFD5A52A)
 private val Page = Color(0xFFF4F6FA)
-private val LocalAppEnglish = staticCompositionLocalOf { false }
+internal val LocalAppEnglish = staticCompositionLocalOf { false }
 
 @Composable
-private fun T(bangla: String, english: String): String = if (LocalAppEnglish.current) english else bangla
+internal fun T(bangla: String, english: String): String = if (LocalAppEnglish.current) english else bangla
 
 class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
