@@ -35,6 +35,33 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 private val HubNavy = Color(0xFF172B4D)
+private fun isSameLocalDay(timestamp: Long, other: Long): Boolean {
+    val a = Calendar.getInstance().apply { timeInMillis = timestamp }
+    val b = Calendar.getInstance().apply { timeInMillis = other }
+    return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+}
+
+private fun calculateHabitStreak(logs: List<HabitLogEntity>, now: Long = System.currentTimeMillis()): Int {
+    val completedDays = logs.filter { it.isCompleted }.map { log ->
+        Calendar.getInstance().apply { timeInMillis = log.date }.let {
+            it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR)
+        }
+    }.toSet()
+    val today = Calendar.getInstance().apply { timeInMillis = now }
+    val yesterday = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
+    val todayKey = today.get(Calendar.YEAR) * 1000 + today.get(Calendar.DAY_OF_YEAR)
+    val yesterdayKey = yesterday.get(Calendar.YEAR) * 1000 + yesterday.get(Calendar.DAY_OF_YEAR)
+    var cursor = if (todayKey in completedDays) today else if (yesterdayKey in completedDays) yesterday else return 0
+    var streak = 0
+    while (true) {
+        val key = cursor.get(Calendar.YEAR) * 1000 + cursor.get(Calendar.DAY_OF_YEAR)
+        if (key !in completedDays) break
+        streak++
+        cursor.add(Calendar.DAY_OF_YEAR, -1)
+    }
+    return streak
+}
+
 
 @Composable
 fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
@@ -147,7 +174,32 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
         when(tab) {
             "অভ্যাস" -> {
                 Row { Text("দৈনিক অভ্যাস",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="habit"}){Text("+ যোগ")} }
-                LazyColumn { items(habits,key={it.id}) { h -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(h.title,color=MaterialTheme.colorScheme.onSurface);Text(h.frequency)};TextButton(onClick={scope.launch{val c=java.util.Calendar.getInstance();c.set(11,0);c.set(12,0);c.set(13,0);c.set(14,0);val start=c.timeInMillis;c.add(java.util.Calendar.DAY_OF_YEAR,1);val end=c.timeInMillis;val existing=repository.getHabitLogForDay(h.id,start,end);if(existing==null)repository.insertHabitLog(HabitLogEntity(habitId=h.id,date=start,completedCount=h.targetCount,isCompleted=true))else repository.insertHabitLog(existing.copy(completedCount=h.targetCount,isCompleted=true,updatedAt=System.currentTimeMillis()))}}){Text("আজ সম্পন্ন")};TextButton(onClick={scope.launch{repository.deleteHabit(h)}}){Text("মুছুন")}}} } }
+                if (habits.isEmpty()) Text("নতুন অভ্যাস যোগ করে প্রতিদিনের অগ্রগতি লিখে রাখুন।")
+                LazyColumn { items(habits,key={it.id}) { h ->
+                    val logs by repository.observeHabitLogs(h.id).collectAsState(initial=emptyList())
+                    val streak = calculateHabitStreak(logs)
+                    val todayDone = logs.any { it.isCompleted && isSameLocalDay(it.date,System.currentTimeMillis()) }
+                    Card(Modifier.fillMaxWidth().padding(vertical=4.dp)) {
+                        Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) { Text(h.title,color=MaterialTheme.colorScheme.onSurface); Text(h.category+" • "+h.frequency,style=MaterialTheme.typography.bodySmall) }
+                                Text("🔥 $streak দিন",style=MaterialTheme.typography.labelLarge)
+                            }
+                            Text("মোট সম্পন্ন: ${logs.count { it.isCompleted }} দিন",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                                Button(enabled=h.isActive && !todayDone,onClick={scope.launch{
+                                    val cal=Calendar.getInstance();cal.set(Calendar.HOUR_OF_DAY,0);cal.set(Calendar.MINUTE,0);cal.set(Calendar.SECOND,0);cal.set(Calendar.MILLISECOND,0)
+                                    val start=cal.timeInMillis;cal.add(Calendar.DAY_OF_YEAR,1);val end=cal.timeInMillis
+                                    val existing=repository.getHabitLogForDay(h.id,start,end)
+                                    if(existing==null)repository.insertHabitLog(HabitLogEntity(habitId=h.id,date=start,completedCount=h.targetCount,isCompleted=true))
+                                    else repository.insertHabitLog(existing.copy(completedCount=h.targetCount,isCompleted=true,updatedAt=System.currentTimeMillis()))
+                                }}) { Text(if(todayDone)"আজ সম্পন্ন" else "আজ সম্পন্ন করুন") }
+                                TextButton(onClick={scope.launch{repository.updateHabit(h.copy(isActive=!h.isActive))}}){Text(if(h.isActive)"বন্ধ" else "চালু")}
+                                TextButton(onClick={scope.launch{repository.deleteHabit(h)}}){Text("মুছুন")}
+                            }
+                        }
+                    }
+                } }
             }
             "রুটিন" -> {
                 Row { Text("রুটিন",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";routineFrequency="প্রতিদিন";routineDays=emptySet();routineTime="08:00";dialog="routine"}){Text("+ যোগ")} }
