@@ -34,8 +34,10 @@ class LifePilotRepository(
     suspend fun updateGoal(goal: GoalEntity) =
         dao.updateGoal(goal)
 
-    suspend fun deleteGoal(goal: GoalEntity) =
+    suspend fun deleteGoal(goal: GoalEntity) {
+        dao.deleteMilestonesForGoal(goal.id)
         dao.deleteGoal(goal)
+    }
 
 
     // Planner
@@ -64,8 +66,10 @@ class LifePilotRepository(
     suspend fun updateHabit(habit: HabitEntity) =
         dao.updateHabit(habit)
 
-    suspend fun deleteHabit(habit: HabitEntity) =
+    suspend fun deleteHabit(habit: HabitEntity) {
+        dao.deleteHabitLogsForHabit(habit.id)
         dao.deleteHabit(habit)
+    }
 
 
     // Habit Logs
@@ -112,7 +116,10 @@ class LifePilotRepository(
     suspend fun insertRoutine(item: RoutineEntity) = dao.insertRoutine(item)
     suspend fun getRoutine(id: Int): RoutineEntity? = dao.getRoutine(id)
     suspend fun updateRoutine(item: RoutineEntity) = dao.updateRoutine(item)
-    suspend fun deleteRoutine(item: RoutineEntity) = dao.deleteRoutine(item)
+    suspend fun deleteRoutine(item: RoutineEntity) {
+        dao.deleteRoutineLogsForRoutine(item.id)
+        dao.deleteRoutine(item)
+    }
     suspend fun saveRoutineLog(item: RoutineLogEntity) = dao.saveRoutineLog(item)
     fun observeRoutineLogs(routineId: Int): Flow<List<RoutineLogEntity>> = dao.observeRoutineLogs(routineId)
     suspend fun getRoutineLog(routineId: Int, localDate: String): RoutineLogEntity? = dao.getRoutineLog(routineId, localDate)
