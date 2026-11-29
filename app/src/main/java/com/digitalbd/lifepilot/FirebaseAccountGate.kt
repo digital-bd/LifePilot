@@ -32,11 +32,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 private enum class AccountMode { SIGN_IN, REGISTER }
@@ -50,6 +53,7 @@ internal fun FirebaseAccountGate(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val profile by repository.profile.collectAsState(initial = null)
+    val appSettings by repository.appSettings.collectAsState(initial = null)
     val isEnglish = LocalAppEnglish.current
     fun tr(bangla: String, english: String): String = if (isEnglish) english else bangla
 
@@ -64,19 +68,56 @@ internal fun FirebaseAccountGate(
     var message by remember { mutableStateOf<String?>(null) }
     var cloudWarning by remember { mutableStateOf<String?>(null) }
     var checkedCloudBackup by remember { mutableStateOf(false) }
+    var profileSyncUid by remember { mutableStateOf<String?>(null) }
+    var accountProfileLoaded by remember { mutableStateOf(false) }
     var cloudSnapshot by remember { mutableStateOf<CloudSnapshotInfo?>(null) }
     var showCloudRestoreDialog by remember { mutableStateOf(false) }
     var cloudRestoreBusy by remember { mutableStateOf(false) }
     var cloudRestoreError by remember { mutableStateOf<String?>(null) }
 
-    fun saveLocalAccountProfile(account: FirebaseUser) {
-        scope.launch {
-            val existing = repository.profile.first() ?: ProfileEntity()
-            repository.saveProfile(
-                existing.copy(
-                    name = account.displayName?.takeIf { it.isNotBlank() } ?: existing.name,
-                    email = account.email.orEmpty(),
-                    updatedAt = System.currentTimeMillis()
+    suspend fun syncAccountProfileFromCloud(account: FirebaseUser) = withContext(Dispatchers.IO) {
+        val localProfile = repository.profile.first() ?: ProfileEntity(createdAt = 0L, updatedAt = 0L)
+        val localSettings = repository.appSettings.first() ?: AppSettingsEntity(updatedAt = 0L)
+        val remote = Tasks.await(
+            FirebaseFirestore.getInstance().collection("users").document(account.uid).get()
+        )
+        val remoteUpdatedAt = remote.getLong("updatedAtMillis") ?: 0L
+        val localUpdatedAt = maxOf(localProfile.updatedAt, localSettings.updatedAt)
+        val remoteIsNewer = remote.exists() && remoteUpdatedAt >= localUpdatedAt
+
+        val nextProfile = if (remoteIsNewer) {
+            localProfile.copy(
+                name = remote.getString("displayName") ?: localProfile.name,
+                email = account.email.orEmpty(),
+                profession = remote.getString("profession") ?: localProfile.profession,
+                education = remote.getString("education") ?: localProfile.education,
+                dailyWorkHours = (remote.getLong("dailyWorkHours") ?: localProfile.dailyWorkHours.toLong()).toInt(),
+                dailyFocusGoalMinutes = (remote.getLong("dailyFocusGoalMinutes") ?: localProfile.dailyFocusGoalMinutes.toLong()).toInt(),
+                language = remote.getString("language") ?: localProfile.language,
+                themeMode = remote.getString("themeMode") ?: localProfile.themeMode,
+                updatedAt = remoteUpdatedAt
+            )
+        } else {
+            localProfile.copy(
+                name = localProfile.name.ifBlank { account.displayName.orEmpty() },
+                email = account.email.orEmpty(),
+                updatedAt = if (localProfile.updatedAt > 0L) localProfile.updatedAt else System.currentTimeMillis()
+            )
+        }
+        repository.saveProfile(nextProfile)
+
+        if (remoteIsNewer) {
+            repository.saveAppSettings(
+                localSettings.copy(
+                    language = remote.getString("language") ?: localSettings.language,
+                    themeMode = remote.getString("themeMode") ?: localSettings.themeMode,
+                    weekStartsOn = (remote.getLong("weekStartsOn") ?: localSettings.weekStartsOn.toLong()).toInt(),
+                    defaultReminderMinutes = (remote.getLong("defaultReminderMinutes") ?: localSettings.defaultReminderMinutes.toLong()).toInt(),
+                    focusWorkMinutes = (remote.getLong("focusWorkMinutes") ?: localSettings.focusWorkMinutes.toLong()).toInt(),
+                    focusShortBreakMinutes = (remote.getLong("focusShortBreakMinutes") ?: localSettings.focusShortBreakMinutes.toLong()).toInt(),
+                    focusLongBreakMinutes = (remote.getLong("focusLongBreakMinutes") ?: localSettings.focusLongBreakMinutes.toLong()).toInt(),
+                    dailyFocusGoalMinutes = (remote.getLong("dailyFocusGoalMinutes") ?: localSettings.dailyFocusGoalMinutes.toLong()).toInt(),
+                    updatedAt = remoteUpdatedAt
                 )
             )
         }
@@ -85,7 +126,15 @@ internal fun FirebaseAccountGate(
     fun showVerifiedAccount(account: FirebaseUser) {
         user = account
         verified = account.isEmailVerified
-        if (account.isEmailVerified) saveLocalAccountProfile(account)
+        if (account.isEmailVerified && profileSyncUid != account.uid) {
+            profileSyncUid = account.uid
+            accountProfileLoaded = false
+            scope.launch {
+                runCatching { syncAccountProfileFromCloud(account) }
+                    .onFailure { cloudWarning = it.localizedMessage ?: tr("ক্লাউড প্রোফাইল পড়া যায়নি।", "Could not load cloud profile.") }
+                accountProfileLoaded = true
+            }
+        }
     }
 
     LaunchedEffect(user?.uid, verified) {
@@ -113,11 +162,19 @@ internal fun FirebaseAccountGate(
         }
     }
 
-    LaunchedEffect(user?.uid, verified, profile?.name, profile?.profession, profile?.education,
-        profile?.dailyWorkHours, profile?.dailyFocusGoalMinutes, profile?.language, profile?.themeMode) {
+    LaunchedEffect(
+        user?.uid, verified, accountProfileLoaded,
+        profile?.name, profile?.profession, profile?.education, profile?.dailyWorkHours,
+        profile?.dailyFocusGoalMinutes, profile?.language, profile?.themeMode,
+        appSettings?.language, appSettings?.themeMode, appSettings?.weekStartsOn,
+        appSettings?.defaultReminderMinutes, appSettings?.focusWorkMinutes,
+        appSettings?.focusShortBreakMinutes, appSettings?.focusLongBreakMinutes,
+        appSettings?.dailyFocusGoalMinutes
+    ) {
         val account = user
-        if (account != null && verified) {
+        if (account != null && verified && accountProfileLoaded) {
             val local = profile
+            val settings = appSettings
             val data = hashMapOf<String, Any>(
                 "uid" to account.uid,
                 "email" to account.email.orEmpty(),
@@ -125,9 +182,15 @@ internal fun FirebaseAccountGate(
                 "profession" to (local?.profession.orEmpty()),
                 "education" to (local?.education.orEmpty()),
                 "dailyWorkHours" to (local?.dailyWorkHours ?: 8),
-                "dailyFocusGoalMinutes" to (local?.dailyFocusGoalMinutes ?: 120),
-                "language" to (local?.language ?: "বাংলা"),
-                "themeMode" to (local?.themeMode ?: "system"),
+                "dailyFocusGoalMinutes" to (settings?.dailyFocusGoalMinutes ?: local?.dailyFocusGoalMinutes ?: 120),
+                "language" to (settings?.language ?: local?.language ?: "বাংলা"),
+                "themeMode" to (settings?.themeMode ?: local?.themeMode ?: "system"),
+                "weekStartsOn" to (settings?.weekStartsOn ?: 7),
+                "defaultReminderMinutes" to (settings?.defaultReminderMinutes ?: 10),
+                "focusWorkMinutes" to (settings?.focusWorkMinutes ?: 25),
+                "focusShortBreakMinutes" to (settings?.focusShortBreakMinutes ?: 5),
+                "focusLongBreakMinutes" to (settings?.focusLongBreakMinutes ?: 15),
+                "updatedAtMillis" to maxOf(local?.updatedAt ?: 0L, settings?.updatedAt ?: 0L),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
             FirebaseFirestore.getInstance()
@@ -179,7 +242,10 @@ internal fun FirebaseAccountGate(
                                 val app = context.applicationContext as LifePilotApplication
                                 FirebaseCloudBackup.restore(app.database, user!!.uid, snapshot)
                             }.onSuccess {
-                                auth.currentUser?.let { saveLocalAccountProfile(it) }
+                                auth.currentUser?.let { account ->
+                                    runCatching { syncAccountProfileFromCloud(account) }
+                                        .onFailure { cloudWarning = it.localizedMessage ?: tr("ক্লাউড প্রোফাইল আপডেট হয়নি।", "Cloud profile refresh failed.") }
+                                }
                                 showCloudRestoreDialog = false
                                 cloudRestoreBusy = false
                                 cloudWarning = null
@@ -278,6 +344,8 @@ internal fun FirebaseAccountGate(
                     user = null
                     verified = false
                     checkedCloudBackup = false
+                    profileSyncUid = null
+                    accountProfileLoaded = false
                     cloudSnapshot = null
                     showCloudRestoreDialog = false
                     password = ""
