@@ -54,6 +54,9 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var editingReminderId by remember { mutableIntStateOf(0) }
     var reminderDelayMinutes by remember { mutableStateOf("5") }
     var reminderRepeatType by remember { mutableStateOf("একবার") }
+    var routineFrequency by remember { mutableStateOf("প্রতিদিন") }
+    var routineDays by remember { mutableStateOf(setOf<Int>()) }
+    var routineTime by remember { mutableStateOf("08:00") }
     var focusMinutes by remember { mutableIntStateOf(25) }
     LaunchedEffect(profile) { if (profile != null && tab == "প্রোফাইল") { title = profile!!.name; details = profile!!.profession } }
     var showRestoreConfirm by remember { mutableStateOf(false) }
@@ -146,8 +149,28 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 LazyColumn { items(habits,key={it.id}) { h -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(h.title,color=MaterialTheme.colorScheme.onSurface);Text(h.frequency)};TextButton(onClick={scope.launch{val c=java.util.Calendar.getInstance();c.set(11,0);c.set(12,0);c.set(13,0);c.set(14,0);val start=c.timeInMillis;c.add(java.util.Calendar.DAY_OF_YEAR,1);val end=c.timeInMillis;val existing=repository.getHabitLogForDay(h.id,start,end);if(existing==null)repository.insertHabitLog(HabitLogEntity(habitId=h.id,date=start,completedCount=h.targetCount,isCompleted=true))else repository.insertHabitLog(existing.copy(completedCount=h.targetCount,isCompleted=true,updatedAt=System.currentTimeMillis()))}}){Text("আজ সম্পন্ন")};TextButton(onClick={scope.launch{repository.deleteHabit(h)}}){Text("মুছুন")}}} } }
             }
             "রুটিন" -> {
-                Row { Text("রুটিন",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="routine"}){Text("+ যোগ")} }
-                LazyColumn { items(routines,key={it.id}) { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(r.title,color=MaterialTheme.colorScheme.onSurface);Text(r.frequency+" "+r.timeOfDay)};TextButton(onClick={scope.launch{repository.updateRoutine(r.copy(isActive=!r.isActive,updatedAt=System.currentTimeMillis()))}}){Text(if(r.isActive)"বন্ধ" else "চালু")};TextButton(onClick={scope.launch{repository.deleteRoutine(r)}}){Text("মুছুন")}}} } }
+                Row { Text("রুটিন",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";routineFrequency="প্রতিদিন";routineDays=emptySet();routineTime="08:00";dialog="routine"}){Text("+ যোগ")} }
+                if (routines.isEmpty()) Text("এখনো কোনো রুটিন নেই। নিয়মিত কাজ যোগ করুন।")
+                LazyColumn { items(routines,key={it.id}) { item ->
+                    val logs by repository.observeRoutineLogs(item.id).collectAsState(initial=emptyList())
+                    val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                    val completedToday = logs.any { it.localDate == today }
+                    val dayLabel = item.daysOfWeek.split(",").mapNotNull { it.toIntOrNull() }.joinToString("، ") { day -> listOf("","রবি","সোম","মঙ্গল","বুধ","বৃহস্পতি","শুক্র","শনি").getOrElse(day) { "" } }
+                    Card(Modifier.fillMaxWidth().padding(vertical=4.dp)) {
+                        Column(Modifier.padding(10.dp), verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) { Text(item.title,color=MaterialTheme.colorScheme.onSurface); Text(item.frequency+" • "+item.timeOfDay+(if(dayLabel.isNotBlank())" • "+dayLabel else ""),style=MaterialTheme.typography.bodySmall) }
+                                Text("${logs.size} বার",style=MaterialTheme.typography.bodySmall)
+                            }
+                            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                                Button(enabled=item.isActive && !completedToday,onClick={scope.launch{repository.saveRoutineLog(RoutineLogEntity(routineId=item.id,localDate=today))}}) { Text(if(completedToday)"আজ সম্পন্ন" else "আজ সম্পন্ন করুন") }
+                                TextButton(onClick={scope.launch{repository.updateRoutine(item.copy(isActive=!item.isActive,updatedAt=System.currentTimeMillis()))}}){Text(if(item.isActive)"বন্ধ" else "চালু")}
+                                TextButton(onClick={scope.launch{repository.deleteRoutine(item)}}){Text("মুছুন")}
+                            }
+                            if(logs.isNotEmpty()) Text("সর্বশেষ: "+logs.take(5).joinToString(" • "){it.localDate},style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                } }
             }
             "রিমাইন্ডার" -> {
                 Row { Text("রিমাইন্ডার",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";editingReminderId=0;reminderDelayMinutes="5";reminderRepeatType="একবার";dialog="reminder"}){Text("+ যোগ") } }
@@ -262,12 +285,29 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     if(dialog.isNotEmpty()) AlertDialog(
         onDismissRequest={dialog=""},
         title={Text(when(dialog){"habit"->"নতুন অভ্যাস";"routine"->"নতুন রুটিন";"reminder"->"নতুন রিমাইন্ডার";"editReminder"->"রিমাইন্ডার সম্পাদনা";"journal"->"জার্নাল লেখা";else->"আজকের পর্যালোচনা"})},
-        text={Column { OutlinedTextField(title,{title=it},label={Text("শিরোনাম")});OutlinedTextField(details,{details=it},label={Text("বিবরণ")},minLines=3);if(dialog=="reminder"||dialog=="editReminder"){OutlinedTextField(reminderDelayMinutes,{reminderDelayMinutes=it.filter{ch->ch.isDigit()}},label={Text(if(dialog=="reminder")"কত মিনিট পরে" else "কত মিনিট পরে নতুন সময়")});Text("পুনরাবৃত্তি");Row { listOf("একবার","প্রতিদিন","প্রতি সপ্তাহে","প্রতি মাসে").forEach { kind -> FilterChip(selected=reminderRepeatType==kind,onClick={reminderRepeatType=kind},label={Text(kind)},modifier=Modifier.padding(end=4.dp)) } }}}},
+        text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(title,{title=it},label={Text("শিরোনাম")})
+            OutlinedTextField(details,{details=it},label={Text("বিবরণ")},minLines=3)
+            if(dialog=="routine") {
+                Text("রুটিনের ধরন")
+                Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { listOf("প্রতিদিন","সাপ্তাহিক").forEach { v -> FilterChip(selected=routineFrequency==v,onClick={routineFrequency=v},label={Text(v)}) } }
+                if(routineFrequency=="সাপ্তাহিক") {
+                    Text("যে দিনগুলোতে করবেন")
+                    Row(horizontalArrangement=Arrangement.spacedBy(2.dp)) { listOf("রবি","সোম","মঙ্গল","বুধ","বৃহস্পতি","শুক্র","শনি").forEachIndexed { index,day -> FilterChip(selected=(index+1) in routineDays,onClick={routineDays=if((index+1) in routineDays) routineDays-(index+1) else routineDays+(index+1)},label={Text(day)}) } }
+                }
+                OutlinedTextField(routineTime,{v-> if(v.length<=5) routineTime=v},label={Text("সময় (২৪ ঘণ্টা, যেমন 08:30)")},singleLine=true)
+            }
+            if(dialog=="reminder"||dialog=="editReminder") {
+                OutlinedTextField(reminderDelayMinutes,{reminderDelayMinutes=it.filter{ch->ch.isDigit()}},label={Text(if(dialog=="reminder")"কত মিনিট পরে" else "কত মিনিট পরে নতুন সময়")})
+                Text("পুনরাবৃত্তি")
+                Row { listOf("একবার","প্রতিদিন","প্রতি সপ্তাহে","প্রতি মাসে").forEach { kind -> FilterChip(selected=reminderRepeatType==kind,onClick={reminderRepeatType=kind},label={Text(kind)},modifier=Modifier.padding(end=4.dp)) } }
+            }
+        }},
         confirmButton={TextButton(onClick={
             if(title.isNotBlank()) scope.launch {
                 when(dialog) {
                     "habit"->repository.insertHabit(HabitEntity(title=title,description=details))
-                    "routine"->repository.insertRoutine(RoutineEntity(title=title,description=details))
+                    "routine"->{ val validTime=Regex("^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$").matches(routineTime); if(validTime && (routineFrequency!="সাপ্তাহিক" || routineDays.isNotEmpty())) repository.insertRoutine(RoutineEntity(title=title,description=details,frequency=routineFrequency,daysOfWeek=if(routineFrequency=="সাপ্তাহিক")routineDays.sorted().joinToString(",") else "",timeOfDay=routineTime)) else Toast.makeText(context,"সময় ও সাপ্তাহিক দিন ঠিকভাবে দিন",Toast.LENGTH_SHORT).show() }
                     "reminder"->{val minutes=reminderDelayMinutes.toLongOrNull()?.coerceIn(1,525600)?:5L;val at=System.currentTimeMillis()+minutes*60000L;val item=ReminderEntity(title=title,message=details,triggerAt=at,repeatType=reminderRepeatType);val id=repository.insertReminder(item).toInt();HubReminderWork.schedule(context,item.copy(id=id))}
                     "editReminder"->{val current=repository.getReminder(editingReminderId);if(current!=null){val minutes=reminderDelayMinutes.toLongOrNull()?.coerceIn(0,525600)?:0L;val changed=current.copy(title=title,message=details,triggerAt=System.currentTimeMillis()+minutes*60000L,repeatType=reminderRepeatType,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}
                     "journal"->repository.insertJournalEntry(JournalEntity(title=title,content=details))
