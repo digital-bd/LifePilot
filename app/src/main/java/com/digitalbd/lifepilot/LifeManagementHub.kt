@@ -35,6 +35,14 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 private val HubNavy = Color(0xFF172B4D)
+@Composable
+private fun ReportMetric(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, color = MaterialTheme.colorScheme.onSurface, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+    }
+}
+
 private fun isSameLocalDay(timestamp: Long, other: Long): Boolean {
     val a = Calendar.getInstance().apply { timeInMillis = timestamp }
     val b = Calendar.getInstance().apply { timeInMillis = other }
@@ -288,9 +296,42 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Button(onClick={scope.launch{repository.saveProfile((profile?:ProfileEntity()).copy(name=title,profession=details,updatedAt=System.currentTimeMillis()))}}){Text("সংরক্ষণ")}
             }
             "রিপোর্ট" -> {
+                var reportPeriod by remember { mutableStateOf("সপ্তাহ") }
+                val range = remember(reportPeriod) {
+                    val end = Calendar.getInstance()
+                    val start = (end.clone() as Calendar).apply {
+                        if (reportPeriod == "মাস") add(Calendar.DAY_OF_YEAR, -29)
+                        else add(Calendar.DAY_OF_YEAR, -6)
+                        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                    }
+                    start.timeInMillis to end.timeInMillis
+                }
+                val tasksDone by repository.completedTasksBetween(range.first, range.second).collectAsState(initial = 0)
+                val habitDays by repository.completedHabitDaysBetween(range.first, range.second).collectAsState(initial = 0)
+                val focusSeconds by repository.focusSecondsBetween(range.first, range.second).collectAsState(initial = 0L)
                 Text("আপনার অগ্রগতির সারাংশ",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
-                Card(Modifier.fillMaxWidth().padding(vertical=4.dp)){Column(Modifier.padding(12.dp)){Text("অভ্যাস: "+habits.size);Text("সক্রিয় রুটিন: "+routines.count{it.isActive});Text("রিমাইন্ডার: "+reminders.count{it.isEnabled});Text("জার্নাল লেখা: "+journals.size);Text("দৈনিক পর্যালোচনা: "+reviews.size);Text("সম্পন্ন ফোকাস সেশন: "+sessions.count{it.isCompleted});Text("ফোকাস সময়: "+sessions.filter{it.isCompleted}.sumOf{it.actualDurationSeconds}/60+" মিনিট")}}
-                Text("এগুলো এই ডিভাইসে সংরক্ষিত তথ্যের ভিত্তিতে গণনা করা হয়েছে।")
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    listOf("সপ্তাহ","মাস").forEach { period ->
+                        FilterChip(selected=reportPeriod==period,onClick={reportPeriod=period},label={Text("গত ৭ দিন".takeIf{period=="সপ্তাহ"} ?: "গত ৩০ দিন")})
+                    }
+                }
+                Card(Modifier.fillMaxWidth().padding(vertical=4.dp)) {
+                    Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Text("সময়ের ভিত্তিতে অগ্রগতি",style=MaterialTheme.typography.titleMedium)
+                        ReportMetric("সম্পন্ন কাজ",tasksDone.toString())
+                        ReportMetric("সম্পন্ন অভ্যাস-দিন",habitDays.toString())
+                        ReportMetric("ফোকাস সময়",(focusSeconds/3600).toString()+" ঘণ্টা "+((focusSeconds%3600)/60)+" মিনিট")
+                        Divider()
+                        Text("সামগ্রিক অবস্থা",style=MaterialTheme.typography.titleMedium)
+                        ReportMetric("মোট অভ্যাস",habits.size.toString())
+                        ReportMetric("সক্রিয় রুটিন",routines.count{it.isActive}.toString())
+                        ReportMetric("সক্রিয় রিমাইন্ডার",reminders.count{it.isEnabled}.toString())
+                        ReportMetric("জার্নাল লেখা",journals.size.toString())
+                        ReportMetric("দৈনিক পর্যালোচনা",reviews.size.toString())
+                        ReportMetric("সম্পন্ন ফোকাস সেশন",sessions.count{it.isCompleted}.toString())
+                    }
+                }
+                Text("সময়ভিত্তিক হিসাব স্থানীয়ভাবে সংরক্ষিত কাজ, অভ্যাস ও ফোকাস সেশনের তথ্য থেকে তৈরি।")
             }
             "সেটিংস" -> {
                 Text("অ্যাপ সেটিংস",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
