@@ -206,6 +206,23 @@ interface LifePilotDao {
     @Query("SELECT * FROM app_settings WHERE id = 1")
     fun observeAppSettings(): Flow<AppSettingsEntity?>
 
+    @Query("""
+        SELECT
+            (SELECT COUNT(*) FROM tasks) +
+            (SELECT COUNT(*) FROM goals) +
+            (SELECT COUNT(*) FROM planner_items) +
+            (SELECT COUNT(*) FROM habits) +
+            (SELECT COUNT(*) FROM habit_logs) +
+            (SELECT COUNT(*) FROM journal_entries) +
+            (SELECT COUNT(*) FROM focus_sessions) +
+            (SELECT COUNT(*) FROM milestones) +
+            (SELECT COUNT(*) FROM routines) +
+            (SELECT COUNT(*) FROM routine_logs) +
+            (SELECT COUNT(*) FROM reminders) +
+            (SELECT COUNT(*) FROM daily_reviews)
+    """)
+    suspend fun countPersonalRecords(): Int
+
     // Profile
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveProfile(profile: ProfileEntity)
