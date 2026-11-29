@@ -80,7 +80,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             }
             "রিমাইন্ডার" -> {
                 Row { Text("রিমাইন্ডার",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";editingReminderId=0;reminderDelayMinutes="5";reminderRepeatType="একবার";dialog="reminder"}){Text("+ যোগ") } }
-                LazyColumn { items(reminders,key={it.id}) { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(8.dp)){Text(r.title,color=HubNavy);Text(SimpleDateFormat("dd MMM, hh:mm a",Locale("bn","BD")).format(Date(r.snoozedUntil?:r.triggerAt)));Text("ধরন: "+r.repeatType);Row {TextButton(onClick={title=r.title;details=r.message;editingReminderId=r.id;reminderDelayMinutes="5";dialog="editReminder"}){Text("সম্পাদনা")};TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=!r.isEnabled,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text(if(r.isEnabled)"বন্ধ" else "চালু")};TextButton(onClick={scope.launch{val changed=r.copy(isCompleted=true,isEnabled=false,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.cancel(context,r.id)}}){Text("সম্পন্ন")};TextButton(onClick={scope.launch{repository.deleteReminder(r);HubReminderWork.cancel(context,r.id)}}){Text("মুছুন")}};Row {listOf(5,10,30).forEach { m -> TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=true,isCompleted=false,snoozedUntil=System.currentTimeMillis()+m*60000L,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text("$m মিনিট পরে")}}}}} } }
+                LazyColumn { items(reminders,key={it.id}) { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(8.dp)){Text(r.title,color=HubNavy);Text(SimpleDateFormat("dd MMM, hh:mm a",Locale("bn","BD")).format(Date(r.snoozedUntil?:r.triggerAt)));Text("ধরন: "+r.repeatType);Row {TextButton(onClick={title=r.title;details=r.message;editingReminderId=r.id;reminderDelayMinutes="5";reminderRepeatType=r.repeatType;dialog="editReminder"}){Text("সম্পাদনা")};TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=!r.isEnabled,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text(if(r.isEnabled)"বন্ধ" else "চালু")};TextButton(onClick={scope.launch{val changed=r.copy(isCompleted=true,isEnabled=false,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.cancel(context,r.id)}}){Text("সম্পন্ন")};TextButton(onClick={scope.launch{repository.deleteReminder(r);HubReminderWork.cancel(context,r.id)}}){Text("মুছুন")}};Row {listOf(5,10,30).forEach { m -> TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=true,isCompleted=false,snoozedUntil=System.currentTimeMillis()+m*60000L,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text("$m মিনিট পরে")}}}}} } }
             }
             "জার্নাল" -> {
                 Row { Text("জার্নাল",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="journal"}){Text("+ লেখা")} }
@@ -142,11 +142,14 @@ class HubReminderWorker(context:Context,params:WorkerParameters):CoroutineWorker
         val app=applicationContext as LifePilotApplication
         val item=app.repository.getReminder(id)?:return Result.success()
         if(!item.isEnabled||item.isCompleted)return Result.success()
-        if(Build.VERSION.SDK_INT>=33&&ContextCompat.checkSelfPermission(applicationContext,Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return Result.success()
-        val manager=applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel("life_reminders","LifePilot রিমাইন্ডার",NotificationManager.IMPORTANCE_DEFAULT))
-        val notification=NotificationCompat.Builder(applicationContext,"life_reminders").setSmallIcon(R.drawable.ic_notification).setContentTitle(item.title).setContentText(item.message.ifBlank{"নির্ধারিত সময় হয়েছে"}).setAutoCancel(true).build()
-        manager.notify(100000+id,notification)
+        val notificationAllowed = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(applicationContext,Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED
+        if(notificationAllowed) {
+            val manager=applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel("life_reminders","LifePilot রিমাইন্ডার",NotificationManager.IMPORTANCE_DEFAULT))
+            val notification=NotificationCompat.Builder(applicationContext,"life_reminders").setSmallIcon(R.drawable.ic_notification).setContentTitle(item.title).setContentText(item.message.ifBlank{"নির্ধারিত সময় হয়েছে"}).setAutoCancel(true).build()
+            manager.notify(100000+id,notification)
+        }
         val nextAt = when(item.repeatType) {
             "প্রতিদিন" -> Calendar.getInstance().apply { timeInMillis=item.triggerAt; add(Calendar.DAY_OF_YEAR,1) }.timeInMillis
             "প্রতি সপ্তাহে" -> Calendar.getInstance().apply { timeInMillis=item.triggerAt; add(Calendar.WEEK_OF_YEAR,1) }.timeInMillis
