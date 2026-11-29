@@ -215,12 +215,107 @@ private fun GoalCard(goal: GoalEntity, repository: LifePilotRepository, onDelete
 }
 
 @Composable
+private fun localDayStart(timestamp: Long): Long = Calendar.getInstance().apply {
+    timeInMillis = timestamp
+    set(Calendar.HOUR_OF_DAY, 0)
+    set(Calendar.MINUTE, 0)
+    set(Calendar.SECOND, 0)
+    set(Calendar.MILLISECOND, 0)
+}.timeInMillis
+
+@Composable
 private fun PlannerContent(items: List<PlannerEntity>, onAdd: () -> Unit, onToggle: (PlannerEntity) -> Unit, onDelete: (PlannerEntity) -> Unit) {
+    var selectedDay by remember { mutableLongStateOf(localDayStart(System.currentTimeMillis())) }
+    var visibleMonth by remember {
+        mutableLongStateOf(Calendar.getInstance().apply {
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis)
+    }
+    val month = Calendar.getInstance().apply { timeInMillis = visibleMonth }
+    val monthTitle = SimpleDateFormat("MMMM yyyy", if (LocalAppEnglish.current) Locale.US else Locale("bn", "BD")).format(Date(visibleMonth))
+    val firstDay = (month.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }
+    val offset = firstDay.get(Calendar.DAY_OF_WEEK) % 7
+    val daysInMonth = month.getActualMaximum(Calendar.DAY_OF_MONTH)
+    val cells: List<Int?> = List(offset) { null } + (1..daysInMonth).map { it }
+    val weeks = cells.chunked(7).map { row -> row + List(7 - row.size) { null } }
+    val selectedItems = items.filter { localDayStart(it.startAt) == selectedDay }.sortedBy { it.startAt }
+    val selectedLabel = SimpleDateFormat("EEEE, dd MMMM yyyy", if (LocalAppEnglish.current) Locale.US else Locale("bn", "BD")).format(Date(selectedDay))
+    val weekLabels = if (LocalAppEnglish.current) listOf("Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri") else listOf("শনি", "রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র")
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) { Text(T("পরিকল্পনা ও রিমাইন্ডার","Planner & reminders"), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Button(onClick = onAdd) { Text(T("+ যোগ","+ Add")) } }
-        Spacer(Modifier.height(10.dp))
-        if (items.isEmpty()) Text(T("এখনো কোনো পরিকল্পনা নেই। সময় নির্ধারণ করে রিমাইন্ডার যোগ করুন।","No plans yet. Schedule an item and add a reminder."), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) { items(items, key = { it.id }) { item -> Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) { Checkbox(item.isCompleted, { onToggle(item) }); Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) { Text(item.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold); Text(SimpleDateFormat("dd MMM yyyy, hh:mm a", if (LocalAppEnglish.current) Locale.US else Locale("bn", "BD")).format(Date(item.startAt)), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall); Text(if (item.isCompleted) T("সম্পন্ন","Completed") else T("রিমাইন্ডার: ${item.reminderMinutes ?: 0} মিনিট আগে","Reminder: ${item.reminderMinutes ?: 0} minutes before"), style = MaterialTheme.typography.bodySmall) }; TextButton(onClick = { onDelete(item) }) { Text(T("মুছুন","Delete")) } } } } }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(T("পরিকল্পনা ও ক্যালেন্ডার", "Planner & calendar"), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Button(onClick = onAdd) { Text(T("+ যোগ", "+ Add")) }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = {
+                val c = Calendar.getInstance().apply { timeInMillis = visibleMonth; add(Calendar.MONTH, -1) }
+                visibleMonth = c.timeInMillis
+                selectedDay = localDayStart(c.timeInMillis)
+            }) { Text("‹ " + T("আগের", "Prev")) }
+            Text(monthTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            TextButton(onClick = {
+                val c = Calendar.getInstance().apply { timeInMillis = visibleMonth; add(Calendar.MONTH, 1) }
+                visibleMonth = c.timeInMillis
+                selectedDay = localDayStart(c.timeInMillis)
+            }) { Text(T("পরের", "Next") + " ›") }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            weekLabels.forEach { label -> Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+        }
+        weeks.forEach { week ->
+            Row(Modifier.fillMaxWidth()) {
+                week.forEach { day ->
+                    val dayTimestamp = day?.let {
+                        Calendar.getInstance().apply { timeInMillis = visibleMonth; set(Calendar.DAY_OF_MONTH, it) }.timeInMillis
+                    }
+                    val count = dayTimestamp?.let { stamp -> items.count { localDayStart(it.startAt) == localDayStart(stamp) } } ?: 0
+                    val selected = dayTimestamp != null && localDayStart(dayTimestamp) == selectedDay
+                    Box(Modifier.weight(1f).height(42.dp).padding(2.dp), contentAlignment = Alignment.Center) {
+                        if (day != null) {
+                            Surface(
+                                onClick = { selectedDay = localDayStart(dayTimestamp!!) },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                            ) {
+                                Column(Modifier.fillMaxSize().padding(2.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                    Text(day.toString(), color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                                    if (count > 0) Text("•", color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(selectedLabel, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+            Text("\${selectedItems.size} " + T("টি পরিকল্পনা", "items"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (selectedItems.isEmpty()) {
+            Text(T("এই দিনে কোনো পরিকল্পনা নেই।", "No plans for this day."), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+        } else {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(selectedItems, key = { it.id }) { item ->
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = item.isCompleted, onCheckedChange = { onToggle(item) })
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(item.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                                Text(SimpleDateFormat("hh:mm a", if (LocalAppEnglish.current) Locale.US else Locale("bn", "BD")).format(Date(item.startAt)), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                Text(if (item.isCompleted) T("সম্পন্ন", "Completed") else T("রিমাইন্ডার: \${item.reminderMinutes ?: 0} মিনিট আগে", "Reminder: \${item.reminderMinutes ?: 0} minutes before"), style = MaterialTheme.typography.bodySmall)
+                            }
+                            TextButton(onClick = { onDelete(item) }) { Text(T("মুছুন", "Delete")) }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
