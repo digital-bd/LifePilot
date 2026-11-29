@@ -109,6 +109,12 @@ class LifePilotRepository(
     suspend fun insertRoutine(item: RoutineEntity) = dao.insertRoutine(item)
     suspend fun updateRoutine(item: RoutineEntity) = dao.updateRoutine(item)
     suspend fun deleteRoutine(item: RoutineEntity) = dao.deleteRoutine(item)
+    suspend fun saveRoutineLog(item: RoutineLogEntity) = dao.saveRoutineLog(item)
+    fun observeRoutineLogs(routineId: Int): Flow<List<RoutineLogEntity>> = dao.observeRoutineLogs(routineId)
+    suspend fun getRoutineLog(routineId: Int, localDate: String): RoutineLogEntity? = dao.getRoutineLog(routineId, localDate)
+    fun observeRoutineCompletionCount(routineId: Int): Flow<Int> = dao.observeRoutineCompletionCount(routineId)
+    suspend fun countRoutineCompletions(routineId: Int, fromDate: String, toDate: String): Int =
+        dao.countRoutineCompletions(routineId, fromDate, toDate)
 
     // Reminders
     val allReminders: Flow<List<ReminderEntity>> = dao.observeReminders()
