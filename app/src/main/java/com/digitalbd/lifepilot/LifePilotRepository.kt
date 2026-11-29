@@ -143,6 +143,8 @@ class LifePilotRepository(
     val appSettings: Flow<AppSettingsEntity?> = dao.observeAppSettings()
     suspend fun saveAppSettings(settings: AppSettingsEntity) = dao.saveAppSettings(settings)
 
+    suspend fun countPersonalRecords(): Int = dao.countPersonalRecords()
+
     // Profile
     val profile: Flow<ProfileEntity?> =
         dao.observeProfile()
