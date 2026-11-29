@@ -132,6 +132,13 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var elapsedBeforePause by remember { mutableLongStateOf(0L) }
     var timerLoaded by remember { mutableStateOf(false) }
 
+    LaunchedEffect(tab, profile?.updatedAt) {
+        if (tab == "প্রোফাইল") {
+            title = profile?.name.orEmpty()
+            details = profile?.profession.orEmpty()
+        }
+    }
+
     LaunchedEffect(settings) {
         val saved = settings
         if (!timerLoaded && saved != null) {
@@ -408,10 +415,10 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             OutlinedTextField(details,{details=it},label={Text(T("বিবরণ","Description"))},minLines=3)
             if(dialog=="routine") {
                 Text(T("রুটিনের ধরন","Routine frequency"))
-                Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { listOf("প্রতিদিন","সাপ্তাহিক").forEach { v -> FilterChip(selected=routineFrequency==v,onClick={routineFrequency=v},label={Text(v)}) } }
+                Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { listOf("প্রতিদিন","সাপ্তাহিক").forEach { v -> FilterChip(selected=routineFrequency==v,onClick={routineFrequency=v},label={Text(if(v=="প্রতিদিন")T("প্রতিদিন","Daily") else T("সাপ্তাহিক","Weekly"))}) } }
                 if(routineFrequency=="সাপ্তাহিক") {
                     Text(T("যে দিনগুলোতে করবেন","Days of the week"))
-                    Row(horizontalArrangement=Arrangement.spacedBy(2.dp)) { listOf("রবি","সোম","মঙ্গল","বুধ","বৃহস্পতি","শুক্র","শনি").forEachIndexed { index,day -> FilterChip(selected=(index+1) in routineDays,onClick={routineDays=if((index+1) in routineDays) routineDays-(index+1) else routineDays+(index+1)},label={Text(day)}) } }
+                    Row(horizontalArrangement=Arrangement.spacedBy(2.dp)) { listOf("রবি","সোম","মঙ্গল","বুধ","বৃহস্পতি","শুক্র","শনি").forEachIndexed { index,day -> FilterChip(selected=(index+1) in routineDays,onClick={routineDays=if((index+1) in routineDays) routineDays-(index+1) else routineDays+(index+1)},label={Text(if(LocalAppEnglish.current) listOf("Sun","Mon","Tue","Wed","Thu","Fri","Sat")[index] else day)}) } }
                 }
                 OutlinedTextField(routineTime,{v-> if(v.length<=5) routineTime=v},label={Text(T("সময় (২৪ ঘণ্টা, যেমন 08:30)","Time (24-hour format, e.g. 08:30)"))},singleLine=true)
             }
