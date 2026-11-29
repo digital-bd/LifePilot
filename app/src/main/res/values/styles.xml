@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<style name="Theme.LifePilot" parent="@android:style/Theme.Material.Light.NoActionBar">
+<item name="android:fontFamily">sans</item><item name="android:statusBarColor">#172B4D</item><item name="android:navigationBarColor">#172B4D</item><item name="android:windowLightStatusBar">false</item>
+</style>
+<style name="Theme.LifePilot.Splash" parent="Theme.SplashScreen">
+<item name="windowSplashScreenBackground">#172B4D</item><item name="windowSplashScreenAnimatedIcon">@drawable/ic_lifepilot_splash</item><item name="postSplashScreenTheme">@style/Theme.LifePilot</item>
+</style>
+</resources>
