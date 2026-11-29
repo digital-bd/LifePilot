@@ -18,34 +18,37 @@ object LifePilotBackup {
         "routines", "reminders", "daily_reviews", "app_settings"
     )
 
-    fun export(context: Context, database: LifePilotDatabase, uri: Uri) {
-        val root = JSONObject()
-            .put("format", "LifePilotBackup")
-            .put("version", 1)
-            .put("createdAt", System.currentTimeMillis())
-        val data = JSONObject()
-        val db = database.openHelper.readableDatabase
-        for (table in tables) {
-            val rows = JSONArray()
-            db.query("SELECT * FROM `$table`").use { cursor ->
-                while (cursor.moveToNext()) {
-                    val row = JSONObject()
-                    for (i in 0 until cursor.columnCount) {
-                        val name = cursor.getColumnName(i)
-                        when (cursor.getType(i)) {
-                            Cursor.FIELD_TYPE_NULL -> row.put(name, JSONObject.NULL)
-                            Cursor.FIELD_TYPE_INTEGER -> row.put(name, cursor.getLong(i))
-                            Cursor.FIELD_TYPE_FLOAT -> row.put(name, cursor.getDouble(i))
-                            Cursor.FIELD_TYPE_STRING -> row.put(name, cursor.getString(i))
-                            Cursor.FIELD_TYPE_BLOB -> throw IOException("ব্যাকআপে অসমর্থিত ডেটা পাওয়া গেছে: $table")
+    suspend fun export(context: Context, database: LifePilotDatabase, uri: Uri) {
+        val root = database.withTransaction {
+            val backup = JSONObject()
+                .put("format", "LifePilotBackup")
+                .put("version", 1)
+                .put("createdAt", System.currentTimeMillis())
+            val data = JSONObject()
+            val db = database.openHelper.readableDatabase
+            for (table in tables) {
+                val rows = JSONArray()
+                db.query("SELECT * FROM `$table`").use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val row = JSONObject()
+                        for (i in 0 until cursor.columnCount) {
+                            val name = cursor.getColumnName(i)
+                            when (cursor.getType(i)) {
+                                Cursor.FIELD_TYPE_NULL -> row.put(name, JSONObject.NULL)
+                                Cursor.FIELD_TYPE_INTEGER -> row.put(name, cursor.getLong(i))
+                                Cursor.FIELD_TYPE_FLOAT -> row.put(name, cursor.getDouble(i))
+                                Cursor.FIELD_TYPE_STRING -> row.put(name, cursor.getString(i))
+                                Cursor.FIELD_TYPE_BLOB -> throw IOException("ব্যাকআপে অসমর্থিত ডেটা পাওয়া গেছে: $table")
+                            }
                         }
+                        rows.put(row)
                     }
-                    rows.put(row)
                 }
+                data.put(table, rows)
             }
-            data.put(table, rows)
+            backup.put("tables", data)
+            backup
         }
-        root.put("tables", data)
         val output = context.contentResolver.openOutputStream(uri)
             ?: throw IOException("ব্যাকআপ ফাইল তৈরি করা যায়নি")
         output.bufferedWriter(Charsets.UTF_8).use { it.write(root.toString(2)) }
