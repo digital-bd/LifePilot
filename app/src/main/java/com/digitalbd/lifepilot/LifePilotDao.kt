@@ -54,6 +54,9 @@ interface LifePilotDao {
     @Query("SELECT * FROM planner_items ORDER BY startAt ASC")
     fun observePlannerItems(): Flow<List<PlannerEntity>>
 
+    @Query("SELECT * FROM planner_items WHERE id = :id LIMIT 1")
+    suspend fun getPlannerItem(id: Int): PlannerEntity?
+
 
     // Habits
     @Insert

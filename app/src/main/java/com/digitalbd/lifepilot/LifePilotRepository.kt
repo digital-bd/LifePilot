@@ -48,6 +48,8 @@ class LifePilotRepository(
     suspend fun deletePlannerItem(item: PlannerEntity) =
         dao.deletePlannerItem(item)
 
+    suspend fun getPlannerItem(id: Int): PlannerEntity? = dao.getPlannerItem(id)
+
 
     // Habits
     val allHabits: Flow<List<HabitEntity>> =
