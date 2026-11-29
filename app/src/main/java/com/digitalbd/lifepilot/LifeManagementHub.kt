@@ -571,7 +571,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                     Toast.makeText(context, (if (isEnglish) "Save failed: " else "সংরক্ষণ হয়নি: ") + (error.message ?: "অজানা সমস্যা"), Toast.LENGTH_LONG).show()
                 }
             }
-        }){Text(T("সংরক্ষণ","Save"))}}
+        }){Text(T("সংরক্ষণ","Save"))}},
         dismissButton={TextButton(onClick={dialog=""}){Text(T("বাতিল","Cancel"))}}
     )
 }
