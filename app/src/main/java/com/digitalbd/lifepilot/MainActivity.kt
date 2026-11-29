@@ -108,7 +108,7 @@ private fun LifePilotApp(repository: LifePilotRepository, activity: MainActivity
             AppSection.HOME -> DashboardContent(tasks, goals, planner, { section = AppSection.TASKS }, { section = AppSection.GOALS }, { section = AppSection.PLANNER })
             AppSection.TASKS -> TasksContent(tasks, { showTaskDialog = true }, { task -> scope.launch { repository.updateTask(task.copy(isCompleted = !task.isCompleted, completedAt = if (!task.isCompleted) System.currentTimeMillis() else null)) } }, { task -> scope.launch { repository.deleteTask(task) } })
             AppSection.GOALS -> GoalsContent(goals = goals, repository = repository, onAdd = { showGoalDialog = true }, onDelete = { goal -> scope.launch { repository.deleteGoal(goal) } })
-            AppSection.PLANNER -> PlannerContent(planner, { showPlannerDialog = true }, { item -> scope.launch { repository.updatePlannerItem(item.copy(isCompleted = !item.isCompleted)); if (!item.isCompleted) PlannerReminderScheduler.cancel(activity, item.id) } }, { item -> scope.launch { repository.deletePlannerItem(item); PlannerReminderScheduler.cancel(activity, item.id) } })
+            AppSection.PLANNER -> PlannerContent(planner, { showPlannerDialog = true }, { item -> scope.launch { val changed = item.copy(isCompleted = !item.isCompleted); repository.updatePlannerItem(changed); if (changed.isCompleted) PlannerReminderScheduler.cancel(activity, item.id) else if (item.reminderMinutes != null) PlannerReminderScheduler.schedule(activity, item.id, item.startAt - item.reminderMinutes * 60_000L) } }, { item -> scope.launch { repository.deletePlannerItem(item); PlannerReminderScheduler.cancel(activity, item.id) } })
             AppSection.MORE -> LifeManagementHub(repository, activity)
         }
     }
