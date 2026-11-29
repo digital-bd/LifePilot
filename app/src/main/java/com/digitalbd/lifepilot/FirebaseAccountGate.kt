@@ -76,11 +76,12 @@ internal fun FirebaseAccountGate(
     var cloudRestoreError by remember { mutableStateOf<String?>(null) }
 
     suspend fun syncAccountProfileFromCloud(account: FirebaseUser) = withContext(Dispatchers.IO) {
-        val localProfile = repository.profile.first() ?: ProfileEntity(createdAt = 0L, updatedAt = 0L)
-        val localSettings = repository.appSettings.first() ?: AppSettingsEntity(updatedAt = 0L)
         val remote = Tasks.await(
             FirebaseFirestore.getInstance().collection("users").document(account.uid).get()
         )
+        // Read local values after the network request so edits made while waiting are not overwritten.
+        val localProfile = repository.profile.first() ?: ProfileEntity(createdAt = 0L, updatedAt = 0L)
+        val localSettings = repository.appSettings.first() ?: AppSettingsEntity(updatedAt = 0L)
         val remoteUpdatedAt = remote.getLong("updatedAtMillis") ?: 0L
         val localUpdatedAt = maxOf(localProfile.updatedAt, localSettings.updatedAt)
         val remoteIsNewer = remote.exists() && remoteUpdatedAt >= localUpdatedAt
