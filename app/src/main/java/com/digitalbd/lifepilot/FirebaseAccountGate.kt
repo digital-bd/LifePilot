@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -26,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.google.firebase.auth.FirebaseAuth
@@ -46,6 +48,7 @@ internal fun FirebaseAccountGate(
 ) {
     val auth = remember { FirebaseAuth.getInstance() }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val profile by repository.profile.collectAsState(initial = null)
     val isEnglish = LocalAppEnglish.current
     fun tr(bangla: String, english: String): String = if (isEnglish) english else bangla
@@ -60,6 +63,11 @@ internal fun FirebaseAccountGate(
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var cloudWarning by remember { mutableStateOf<String?>(null) }
+    var checkedCloudBackup by remember { mutableStateOf(false) }
+    var cloudSnapshot by remember { mutableStateOf<CloudSnapshotInfo?>(null) }
+    var showCloudRestoreDialog by remember { mutableStateOf(false) }
+    var cloudRestoreBusy by remember { mutableStateOf(false) }
+    var cloudRestoreError by remember { mutableStateOf<String?>(null) }
 
     fun saveLocalAccountProfile(account: FirebaseUser) {
         scope.launch {
@@ -78,6 +86,31 @@ internal fun FirebaseAccountGate(
         user = account
         verified = account.isEmailVerified
         if (account.isEmailVerified) saveLocalAccountProfile(account)
+    }
+
+    LaunchedEffect(user?.uid, verified) {
+        val account = user
+        if (account != null && verified && !checkedCloudBackup) {
+            checkedCloudBackup = true
+            scope.launch {
+                runCatching {
+                    if (repository.countPersonalRecords() > 0) {
+                        FirebaseCloudBackupScheduler.schedule(context, account.uid)
+                    } else {
+                        val latest = FirebaseCloudBackup.findLatest(account.uid)
+                        if (latest != null) {
+                            cloudSnapshot = latest
+                            showCloudRestoreDialog = true
+                        } else {
+                            FirebaseCloudBackupScheduler.schedule(context, account.uid)
+                        }
+                    }
+                }.onFailure { error ->
+                    cloudWarning = tr("ক্লাউড ব্যাকআপ পরীক্ষা করা যায়নি: ${error.localizedMessage ?: "সংযোগ সমস্যা"}", "Could not check cloud backup: ${error.localizedMessage ?: "connection error"}")
+                    FirebaseCloudBackupScheduler.schedule(context, account.uid)
+                }
+            }
+        }
     }
 
     LaunchedEffect(user?.uid, verified, profile?.name, profile?.profession, profile?.education,
@@ -110,12 +143,64 @@ internal fun FirebaseAccountGate(
         Column(Modifier.fillMaxSize()) {
             cloudWarning?.let {
                 Text(
-                    tr("ক্লাউড প্রোফাইল সিঙ্ক হয়নি: $it", "Cloud profile sync failed: $it"),
+                    tr("ক্লাউড সিঙ্ক সতর্কতা: $it", "Cloud sync notice: $it"),
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
             content()
+        }
+        val snapshot = cloudSnapshot
+        if (showCloudRestoreDialog && snapshot != null) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!cloudRestoreBusy) {
+                        showCloudRestoreDialog = false
+                        FirebaseCloudBackupScheduler.schedule(context, user!!.uid)
+                    }
+                },
+                title = { Text(tr("আগের ডিভাইসের ব্যাকআপ পাওয়া গেছে", "A backup from another device was found")) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(tr(
+                            "এই ফোনে এখনো কোনো কাজ, লক্ষ্য, অভ্যাস বা জার্নাল নেই। আগের ডিভাইসের সর্বশেষ ব্যাকআপ পুনরুদ্ধার করবেন?",
+                            "This phone has no tasks, goals, habits or journal entries yet. Would you like to restore the latest backup from your previous device?"
+                        ))
+                        cloudRestoreError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        if (cloudRestoreBusy) CircularProgressIndicator()
+                    }
+                },
+                confirmButton = {
+                    TextButton(enabled = !cloudRestoreBusy, onClick = {
+                        cloudRestoreBusy = true
+                        cloudRestoreError = null
+                        scope.launch {
+                            runCatching {
+                                val app = context.applicationContext as LifePilotApplication
+                                FirebaseCloudBackup.restore(app.database, user!!.uid, snapshot)
+                            }.onSuccess {
+                                auth.currentUser?.let { saveLocalAccountProfile(it) }
+                                showCloudRestoreDialog = false
+                                cloudRestoreBusy = false
+                                cloudWarning = null
+                                FirebaseCloudBackupScheduler.schedule(context, user!!.uid)
+                            }.onFailure { error ->
+                                cloudRestoreBusy = false
+                                cloudRestoreError = tr(
+                                    "পুনরুদ্ধার ব্যর্থ: ${error.localizedMessage ?: "অজানা সমস্যা"}",
+                                    "Restore failed: ${error.localizedMessage ?: "unknown error"}"
+                                )
+                            }
+                        }
+                    }) { Text(if (cloudRestoreBusy) tr("অপেক্ষা করুন", "Please wait") else tr("ব্যাকআপ পুনরুদ্ধার", "Restore backup")) }
+                },
+                dismissButton = {
+                    TextButton(enabled = !cloudRestoreBusy, onClick = {
+                        showCloudRestoreDialog = false
+                        FirebaseCloudBackupScheduler.schedule(context, user!!.uid)
+                    }) { Text(tr("এখন নয়, নতুনভাবে শুরু", "Not now, start fresh")) }
+                }
+            )
         }
         return
     }
@@ -192,6 +277,9 @@ internal fun FirebaseAccountGate(
                     auth.signOut()
                     user = null
                     verified = false
+                    checkedCloudBackup = false
+                    cloudSnapshot = null
+                    showCloudRestoreDialog = false
                     password = ""
                     message = null
                 }) { Text(tr("অন্য অ্যাকাউন্ট ব্যবহার করুন", "Use another account")) }
