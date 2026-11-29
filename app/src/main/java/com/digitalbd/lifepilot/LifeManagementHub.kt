@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.net.Uri
+import android.widget.Toast
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.foundation.layout.*
@@ -13,6 +15,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -21,6 +25,8 @@ import androidx.core.content.ContextCompat
 import androidx.work.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Calendar
@@ -48,6 +54,19 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var reminderDelayMinutes by remember { mutableStateOf("5") }
     var reminderRepeatType by remember { mutableStateOf("একবার") }
     var focusMinutes by remember { mutableIntStateOf(25) }
+    var showRestoreConfirm by remember { mutableStateOf(false) }
+    var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
+    val app = context.applicationContext as LifePilotApplication
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            runCatching { withContext(Dispatchers.IO) { LifePilotBackup.export(context, app.database, uri) } }
+                .onSuccess { Toast.makeText(context, "ব্যাকআপ ফাইল সংরক্ষণ হয়েছে", Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(context, "ব্যাকআপ ব্যর্থ: " + it.message, Toast.LENGTH_LONG).show() }
+        }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) { pendingRestoreUri = uri; showRestoreConfirm = true }
+    }
     var remaining by remember { mutableLongStateOf(0L) }
     var endAt by remember { mutableLongStateOf(0L) }
     var running by remember { mutableStateOf(false) }
@@ -119,9 +138,31 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Row { listOf(5,10,15,30).forEach { v -> FilterChip(selected=(settings?.defaultReminderMinutes?:10)==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(defaultReminderMinutes=v,updatedAt=System.currentTimeMillis()))}},label={Text("$v মিনিট")},modifier=Modifier.padding(end=4.dp)) } }
                 Text("ফোকাস লক্ষ্য: ${settings?.dailyFocusGoalMinutes?:120} মিনিট/দিন")
                 Text("পছন্দগুলো এই ডিভাইসে সংরক্ষিত হচ্ছে।")
+                HorizontalDivider(Modifier.padding(vertical=10.dp))
+                Text("ডেটা ব্যাকআপ ও পুনরুদ্ধার", style=MaterialTheme.typography.titleMedium)
+                Text("আপনার কাজ, লক্ষ্য, পরিকল্পনা, অভ্যাস, রিমাইন্ডার, জার্নাল ও অন্যান্য Life Management তথ্য JSON ফাইলে সংরক্ষণ করুন।")
+                Button(onClick={exportLauncher.launch("LifePilot-backup.json")}, modifier=Modifier.fillMaxWidth()) { Text("ব্যাকআপ ফাইল তৈরি করুন") }
+                OutlinedButton(onClick={restoreLauncher.launch(arrayOf("application/json","text/json"))}, modifier=Modifier.fillMaxWidth()) { Text("ব্যাকআপ থেকে পুনরুদ্ধার") }
+                Text("সতর্কতা: পুনরুদ্ধার করলে বর্তমান Life Management তথ্য ব্যাকআপের তথ্য দিয়ে প্রতিস্থাপিত হবে। আগে বর্তমান তথ্যের ব্যাকআপ রাখুন।", color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.bodySmall)
             }
         }
     }
+    if(showRestoreConfirm) AlertDialog(
+        onDismissRequest={showRestoreConfirm=false;pendingRestoreUri=null},
+        title={Text("ব্যাকআপ পুনরুদ্ধার করবেন?")},
+        text={Text("এতে এই ডিভাইসের বর্তমান Life Management তথ্য মুছে ব্যাকআপের তথ্য বসানো হবে। আপনি কি নিশ্চিত?")},
+        confirmButton={TextButton(onClick={
+            val uri=pendingRestoreUri
+            showRestoreConfirm=false
+            pendingRestoreUri=null
+            if(uri!=null) scope.launch {
+                runCatching { LifePilotBackup.restore(context, app.database, uri) }
+                    .onSuccess { Toast.makeText(context, it.toString() + "টি রেকর্ড পুনরুদ্ধার হয়েছে", Toast.LENGTH_LONG).show() }
+                    .onFailure { Toast.makeText(context, "পুনরুদ্ধার ব্যর্থ: " + it.message, Toast.LENGTH_LONG).show() }
+            }
+        }){Text("হ্যাঁ, পুনরুদ্ধার করুন")}},
+        dismissButton={TextButton(onClick={showRestoreConfirm=false;pendingRestoreUri=null}){Text("বাতিল")}}
+    )
     if(dialog.isNotEmpty()) AlertDialog(
         onDismissRequest={dialog=""},
         title={Text(when(dialog){"habit"->"নতুন অভ্যাস";"routine"->"নতুন রুটিন";"reminder"->"নতুন রিমাইন্ডার";"editReminder"->"রিমাইন্ডার সম্পাদনা";"journal"->"জার্নাল লেখা";else->"আজকের পর্যালোচনা"})},
