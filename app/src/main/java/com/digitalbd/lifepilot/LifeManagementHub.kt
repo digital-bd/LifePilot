@@ -173,10 +173,12 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             if (remaining == 0L) {
                 val completedAt = System.currentTimeMillis()
                 running = false
+                val actualSeconds = ((elapsedBeforePause + (completedAt - timerStartedAt).coerceAtLeast(0L)) / 1000L)
+                    .coerceAtMost(focusMinutes * 60L).toInt()
                 repository.insertFocusSession(FocusSessionEntity(
                     plannedDurationMinutes = focusMinutes,
-                    actualDurationSeconds = focusMinutes * 60,
-                    startedAt = timerStartedAt,
+                    actualDurationSeconds = actualSeconds,
+                    startedAt = (completedAt - actualSeconds * 1000L).coerceAtLeast(0L),
                     completedAt = completedAt,
                     isCompleted = true
                 ))
@@ -286,9 +288,10 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                         } else scope.launch {
                             val now=System.currentTimeMillis()
                             remaining=(endAt-now).coerceAtLeast(0L)
-                            elapsedBeforePause=(now-timerStartedAt).coerceAtLeast(0L)
+                            elapsedBeforePause += (now-timerStartedAt).coerceAtLeast(0L)
+                            timerStartedAt=0L
                             running=false
-                            saveTimerState(false,0L,remaining,timerStartedAt,elapsedBeforePause,focusMinutes)
+                            saveTimerState(false,0L,remaining,0L,elapsedBeforePause,focusMinutes)
                         }
                     }){Text(if(running)T("বিরতি","Pause") else if(remaining>0L)T("আবার শুরু","Resume") else T("শুরু","Start"))}
                     TextButton(onClick={
