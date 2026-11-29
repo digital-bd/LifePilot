@@ -187,18 +187,18 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
         }
     }
     Column(Modifier.fillMaxSize().padding(12.dp)) {
-        Text("Life Management",style=MaterialTheme.typography.headlineSmall,color=MaterialTheme.colorScheme.onSurface)
-        Text("অভ্যাস, রুটিন, রিমাইন্ডার ও ব্যক্তিগত অগ্রগতি")
+        Text(T("Life Management","Life Management"),style=MaterialTheme.typography.headlineSmall,color=MaterialTheme.colorScheme.onSurface)
+        Text(T("অভ্যাস, রুটিন, রিমাইন্ডার ও ব্যক্তিগত অগ্রগতি","Habits, routines, reminders and personal progress"))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
             listOf("অভ্যাস","রুটিন","রিমাইন্ডার","জার্নাল","ফোকাস","দিনলিপি","প্রোফাইল","রিপোর্ট","সেটিংস").forEach {
-                if(tab==it) Button(onClick={tab=it},contentPadding=PaddingValues(7.dp)){Text(it)}
-                else TextButton(onClick={tab=it},contentPadding=PaddingValues(7.dp)){Text(it)}
+                if(tab==it) Button(onClick={tab=it},contentPadding=PaddingValues(7.dp)){Text(when(it){"অভ্যাস"->T("অভ্যাস","Habits");"রুটিন"->T("রুটিন","Routines");"রিমাইন্ডার"->T("রিমাইন্ডার","Reminders");"জার্নাল"->T("জার্নাল","Journal");"ফোকাস"->T("ফোকাস","Focus");"দিনলিপি"->T("দিনলিপি","Daily review");"প্রোফাইল"->T("প্রোফাইল","Profile");"রিপোর্ট"->T("রিপোর্ট","Reports");else->T("সেটিংস","Settings")})}
+                else TextButton(onClick={tab=it},contentPadding=PaddingValues(7.dp)){Text(when(it){"অভ্যাস"->T("অভ্যাস","Habits");"রুটিন"->T("রুটিন","Routines");"রিমাইন্ডার"->T("রিমাইন্ডার","Reminders");"জার্নাল"->T("জার্নাল","Journal");"ফোকাস"->T("ফোকাস","Focus");"দিনলিপি"->T("দিনলিপি","Daily review");"প্রোফাইল"->T("প্রোফাইল","Profile");"রিপোর্ট"->T("রিপোর্ট","Reports");else->T("সেটিংস","Settings")})}
             }
         }
         when(tab) {
             "অভ্যাস" -> {
-                Row { Text("দৈনিক অভ্যাস",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="habit"}){Text("+ যোগ")} }
-                if (habits.isEmpty()) Text("নতুন অভ্যাস যোগ করে প্রতিদিনের অগ্রগতি লিখে রাখুন।")
+                Row { Text(T("দৈনিক অভ্যাস","Daily habits"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="habit"}){Text(T("+ যোগ","+ Add"))} }
+                if (habits.isEmpty()) Text(T("নতুন অভ্যাস যোগ করে প্রতিদিনের অগ্রগতি লিখে রাখুন।","Add a habit to track your daily progress."))
                 LazyColumn { items(habits,key={it.id}) { h ->
                     val logs by repository.observeHabitLogs(h.id).collectAsState(initial=emptyList())
                     val streak = calculateHabitStreak(logs, h.frequency)
@@ -207,9 +207,9 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                         Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) { Text(h.title,color=MaterialTheme.colorScheme.onSurface); Text(h.category+" • "+h.frequency,style=MaterialTheme.typography.bodySmall) }
-                                Text("🔥 $streak "+if(h.frequency=="প্রতিদিন")"দিন" else "সপ্তাহ",style=MaterialTheme.typography.labelLarge)
+                                Text("🔥 $streak "+if(h.frequency=="প্রতিদিন")T("দিন","days") else T("সপ্তাহ","weeks"),style=MaterialTheme.typography.labelLarge)
                             }
-                            Text("মোট সম্পন্ন: ${logs.count { it.isCompleted }} দিন",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(T("মোট সম্পন্ন: ${logs.count { it.isCompleted }} দিন","Total completed: ${logs.count { it.isCompleted }} days"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                                 Button(enabled=h.isActive && !todayDone,onClick={scope.launch{
                                     val cal=Calendar.getInstance();cal.set(Calendar.HOUR_OF_DAY,0);cal.set(Calendar.MINUTE,0);cal.set(Calendar.SECOND,0);cal.set(Calendar.MILLISECOND,0)
@@ -217,7 +217,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                                     val existing=repository.getHabitLogForDay(h.id,start,end)
                                     if(existing==null)repository.insertHabitLog(HabitLogEntity(habitId=h.id,date=start,completedCount=h.targetCount,isCompleted=true))
                                     else repository.insertHabitLog(existing.copy(completedCount=h.targetCount,isCompleted=true,updatedAt=System.currentTimeMillis()))
-                                }}) { Text(if(todayDone)"আজ সম্পন্ন" else "আজ সম্পন্ন করুন") }
+                                }}) { Text(if(todayDone)T("আজ সম্পন্ন","Done today") else T("আজ সম্পন্ন করুন","Complete today")) }
                                 TextButton(onClick={scope.launch{repository.updateHabit(h.copy(isActive=!h.isActive))}}){Text(if(h.isActive)"বন্ধ" else "চালু")}
                                 TextButton(onClick={scope.launch{repository.deleteHabit(h)}}){Text("মুছুন")}
                             }
@@ -226,8 +226,8 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 } }
             }
             "রুটিন" -> {
-                Row { Text("রুটিন",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";routineFrequency="প্রতিদিন";routineDays=emptySet();routineTime="08:00";dialog="routine"}){Text("+ যোগ")} }
-                if (routines.isEmpty()) Text("এখনো কোনো রুটিন নেই। নিয়মিত কাজ যোগ করুন।")
+                Row { Text(T("রুটিন","Routines"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";routineFrequency="প্রতিদিন";routineDays=emptySet();routineTime="08:00";dialog="routine"}){Text(T("+ যোগ","+ Add"))} }
+                if (routines.isEmpty()) Text(T("এখনো কোনো রুটিন নেই। নিয়মিত কাজ যোগ করুন।","No routines yet. Add a recurring activity."))
                 LazyColumn { items(routines,key={it.id}) { item ->
                     val logs by repository.observeRoutineLogs(item.id).collectAsState(initial=emptyList())
                     val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -241,7 +241,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                             }
                             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                                 Button(enabled=item.isActive && !completedToday,onClick={scope.launch{repository.saveRoutineLog(RoutineLogEntity(routineId=item.id,localDate=today))}}) { Text(if(completedToday)"আজ সম্পন্ন" else "আজ সম্পন্ন করুন") }
-                                TextButton(onClick={scope.launch{repository.updateRoutine(item.copy(isActive=!item.isActive,updatedAt=System.currentTimeMillis())).also { RoutineReminderScheduler.schedule(context,item.copy(isActive=!item.isActive)) }}}){Text(if(item.isActive)"বন্ধ" else "চালু")}
+                                TextButton(onClick={scope.launch{repository.updateRoutine(item.copy(isActive=!item.isActive,updatedAt=System.currentTimeMillis())).also { RoutineReminderScheduler.schedule(context,item.copy(isActive=!item.isActive)) }}}){Text(if(item.isActive)T("বন্ধ","Pause") else T("চালু","Enable"))}
                                 TextButton(onClick={scope.launch{repository.deleteRoutine(item);RoutineReminderScheduler.cancel(context,item.id)}}){Text("মুছুন")}
                             }
                             if(logs.isNotEmpty()) Text("সর্বশেষ: "+logs.take(5).joinToString(" • "){it.localDate},style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -250,7 +250,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 } }
             }
             "রিমাইন্ডার" -> {
-                Row { Text("রিমাইন্ডার",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";editingReminderId=0;reminderDelayMinutes="5";reminderRepeatType="একবার";dialog="reminder"}){Text("+ যোগ") } }
+                Row { Text("রিমাইন্ডার",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";editingReminderId=0;reminderDelayMinutes="5";reminderRepeatType="একবার";dialog="reminder"}){Text(T("+ যোগ","+ Add")) } }
                 LazyColumn { items(reminders,key={it.id}) { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(8.dp)){Text(r.title,color=MaterialTheme.colorScheme.onSurface);Text(SimpleDateFormat("dd MMM, hh:mm a",Locale("bn","BD")).format(Date(r.snoozedUntil?:r.triggerAt)));Text("ধরন: "+r.repeatType);Row {TextButton(onClick={title=r.title;details=r.message;editingReminderId=r.id;reminderDelayMinutes="5";reminderRepeatType=r.repeatType;dialog="editReminder"}){Text("সম্পাদনা")};TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=!r.isEnabled,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text(if(r.isEnabled)"বন্ধ" else "চালু")};TextButton(onClick={scope.launch{val changed=r.copy(isCompleted=true,isEnabled=false,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.cancel(context,r.id)}}){Text("সম্পন্ন")};TextButton(onClick={scope.launch{repository.deleteReminder(r);HubReminderWork.cancel(context,r.id)}}){Text("মুছুন")}};Row {listOf(5,10,30).forEach { m -> TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=true,isCompleted=false,snoozedUntil=System.currentTimeMillis()+m*60000L,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text("$m মিনিট পরে")}}}}} } }
             }
             "জার্নাল" -> {
@@ -258,7 +258,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 LazyColumn { items(journals,key={it.id}) { j -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(j.title,color=MaterialTheme.colorScheme.onSurface);Text(j.content);TextButton(onClick={scope.launch{repository.deleteJournalEntry(j)}}){Text("মুছুন")}}} } }
             }
             "ফোকাস" -> {
-                Text("ফোকাস টাইমার",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
+                Text(T("ফোকাস টাইমার","Focus timer"),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
                 Text("%02d:%02d".format(remaining/60000,(remaining%60000)/1000),style=MaterialTheme.typography.displayMedium)
                 Row { listOf(25,45,60).forEach { m -> OutlinedButton(onClick={
                     if(!running) scope.launch {
@@ -325,7 +325,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 val tasksDone by repository.completedTasksBetween(range.first, range.second).collectAsState(initial = 0)
                 val habitDays by repository.completedHabitDaysBetween(range.first, range.second).collectAsState(initial = 0)
                 val focusSeconds by repository.focusSecondsBetween(range.first, range.second).collectAsState(initial = 0L)
-                Text("আপনার অগ্রগতির সারাংশ",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
+                Text(T("আপনার অগ্রগতির সারাংশ","Your progress summary"),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     listOf("সপ্তাহ","মাস").forEach { period ->
                         FilterChip(selected=reportPeriod==period,onClick={reportPeriod=period},label={Text("গত ৭ দিন".takeIf{period=="সপ্তাহ"} ?: "গত ৩০ দিন")})
@@ -333,12 +333,12 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 }
                 Card(Modifier.fillMaxWidth().padding(vertical=4.dp)) {
                     Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                        Text("সময়ের ভিত্তিতে অগ্রগতি",style=MaterialTheme.typography.titleMedium)
+                        Text(T("সময়ের ভিত্তিতে অগ্রগতি","Progress over time"),style=MaterialTheme.typography.titleMedium)
                         ReportMetric("সম্পন্ন কাজ",tasksDone.toString())
                         ReportMetric("সম্পন্ন অভ্যাস-দিন",habitDays.toString())
                         ReportMetric("ফোকাস সময়",(focusSeconds/3600).toString()+" ঘণ্টা "+((focusSeconds%3600)/60)+" মিনিট")
                         Divider()
-                        Text("সামগ্রিক অবস্থা",style=MaterialTheme.typography.titleMedium)
+                        Text(T("সামগ্রিক অবস্থা","Overall summary"),style=MaterialTheme.typography.titleMedium)
                         ReportMetric("মোট অভ্যাস",habits.size.toString())
                         ReportMetric("সক্রিয় রুটিন",routines.count{it.isActive}.toString())
                         ReportMetric("সক্রিয় রিমাইন্ডার",reminders.count{it.isEnabled}.toString())
@@ -350,20 +350,20 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 Text("সময়ভিত্তিক হিসাব স্থানীয়ভাবে সংরক্ষিত কাজ, অভ্যাস ও ফোকাস সেশনের তথ্য থেকে তৈরি।")
             }
             "সেটিংস" -> {
-                Text("অ্যাপ সেটিংস",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
-                Text("ভাষা")
+                Text(T("অ্যাপ সেটিংস","App settings"),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
+                Text(T("ভাষা","Language"))
                 Row { listOf("বাংলা","English").forEach { v -> FilterChip(selected=(settings?.language?: "বাংলা")==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(language=v,updatedAt=System.currentTimeMillis()))}},label={Text(v)},modifier=Modifier.padding(end=6.dp)) } }
-                Text("থিম")
-                Row { listOf("system" to "সিস্টেম","light" to "লাইট","dark" to "ডার্ক").forEach { (v,label) -> FilterChip(selected=(settings?.themeMode?: "system")==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(themeMode=v,updatedAt=System.currentTimeMillis()))}},label={Text(label)},modifier=Modifier.padding(end=6.dp)) } }
-                Text("ডিফল্ট রিমাইন্ডার")
-                Row { listOf(5,10,15,30).forEach { v -> FilterChip(selected=(settings?.defaultReminderMinutes?:10)==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(defaultReminderMinutes=v,updatedAt=System.currentTimeMillis()))}},label={Text("$v মিনিট")},modifier=Modifier.padding(end=4.dp)) } }
-                Text("ফোকাস লক্ষ্য: ${settings?.dailyFocusGoalMinutes?:120} মিনিট/দিন")
-                Text("পছন্দগুলো এই ডিভাইসে সংরক্ষিত হচ্ছে।")
+                Text(T("থিম","Theme"))
+                Row { listOf("system" to T("সিস্টেম","System"),"light" to T("লাইট","Light"),"dark" to T("ডার্ক","Dark")).forEach { (v,label) -> FilterChip(selected=(settings?.themeMode?: "system")==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(themeMode=v,updatedAt=System.currentTimeMillis()))}},label={Text(label)},modifier=Modifier.padding(end=6.dp)) } }
+                Text(T("ডিফল্ট রিমাইন্ডার","Default reminder"))
+                Row { listOf(5,10,15,30).forEach { v -> FilterChip(selected=(settings?.defaultReminderMinutes?:10)==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(defaultReminderMinutes=v,updatedAt=System.currentTimeMillis()))}},label={Text("$v "+T("মিনিট","minutes"))},modifier=Modifier.padding(end=4.dp)) } }
+                Text(T("ফোকাস লক্ষ্য: ${settings?.dailyFocusGoalMinutes?:120} মিনিট/দিন","Daily focus goal: ${settings?.dailyFocusGoalMinutes?:120} minutes"))
+                Text(T("পছন্দগুলো এই ডিভাইসে সংরক্ষিত হচ্ছে।","Your preferences are saved on this device."))
                 HorizontalDivider(Modifier.padding(vertical=10.dp))
-                Text("ডেটা ব্যাকআপ ও পুনরুদ্ধার", style=MaterialTheme.typography.titleMedium)
+                Text(T("ডেটা ব্যাকআপ ও পুনরুদ্ধার","Data backup and restore"), style=MaterialTheme.typography.titleMedium)
                 Text("আপনার কাজ, লক্ষ্য, পরিকল্পনা, অভ্যাস, রিমাইন্ডার, জার্নাল ও অন্যান্য Life Management তথ্য JSON ফাইলে সংরক্ষণ করুন।")
-                Button(onClick={exportLauncher.launch("LifePilot-backup.json")}, modifier=Modifier.fillMaxWidth()) { Text("ব্যাকআপ ফাইল তৈরি করুন") }
-                OutlinedButton(onClick={restoreLauncher.launch(arrayOf("application/json","text/json"))}, modifier=Modifier.fillMaxWidth()) { Text("ব্যাকআপ থেকে পুনরুদ্ধার") }
+                Button(onClick={exportLauncher.launch("LifePilot-backup.json")}, modifier=Modifier.fillMaxWidth()) { Text(T("ব্যাকআপ ফাইল তৈরি করুন","Create backup file")) }
+                OutlinedButton(onClick={restoreLauncher.launch(arrayOf("application/json","text/json"))}, modifier=Modifier.fillMaxWidth()) { Text(T("ব্যাকআপ থেকে পুনরুদ্ধার","Restore from backup")) }
                 Text("সতর্কতা: পুনরুদ্ধার করলে বর্তমান Life Management তথ্য ব্যাকআপের তথ্য দিয়ে প্রতিস্থাপিত হবে। আগে বর্তমান তথ্যের ব্যাকআপ রাখুন।", color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.bodySmall)
             }
         }
@@ -413,7 +413,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             }
             if(dialog=="reminder"||dialog=="editReminder") {
                 OutlinedTextField(reminderDelayMinutes,{reminderDelayMinutes=it.filter{ch->ch.isDigit()}},label={Text(if(dialog=="reminder")"কত মিনিট পরে" else "কত মিনিট পরে নতুন সময়")})
-                Text("পুনরাবৃত্তি")
+                Text(T("পুনরাবৃত্তি","Repeat"))
                 Row { listOf("একবার","প্রতিদিন","প্রতি সপ্তাহে","প্রতি মাসে").forEach { kind -> FilterChip(selected=reminderRepeatType==kind,onClick={reminderRepeatType=kind},label={Text(kind)},modifier=Modifier.padding(end=4.dp)) } }
             }
         }},
