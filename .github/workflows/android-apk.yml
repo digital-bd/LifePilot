@@ -59,6 +59,19 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
         run: gradle assembleRelease
 
+      - name: Check release APK size
+        run: |
+          apk="app/build/outputs/apk/release/app-release.apk"
+          size=$(stat -c%s "$apk")
+          echo "Release APK size: $size bytes"
+          if [ "$size" -gt 20971520 ]; then
+            echo "::error::Release APK exceeds the 20 MB maximum"
+            exit 1
+          fi
+          if [ "$size" -gt 9437184 ]; then
+            echo "::warning::Release APK is above the 9 MB preferred target"
+          fi
+
       - name: Verify release APK signature
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
