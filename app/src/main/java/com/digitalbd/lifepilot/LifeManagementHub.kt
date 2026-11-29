@@ -55,6 +55,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var reminderDelayMinutes by remember { mutableStateOf("5") }
     var reminderRepeatType by remember { mutableStateOf("একবার") }
     var focusMinutes by remember { mutableIntStateOf(25) }
+    LaunchedEffect(profile) { if (profile != null && tab == "প্রোফাইল") { title = profile!!.name; details = profile!!.profession } }
     var showRestoreConfirm by remember { mutableStateOf(false) }
     var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
     val app = context.applicationContext as LifePilotApplication
@@ -182,7 +183,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                     "habit"->repository.insertHabit(HabitEntity(title=title,description=details))
                     "routine"->repository.insertRoutine(RoutineEntity(title=title,description=details))
                     "reminder"->{val minutes=reminderDelayMinutes.toLongOrNull()?.coerceIn(1,525600)?:5L;val at=System.currentTimeMillis()+minutes*60000L;val item=ReminderEntity(title=title,message=details,triggerAt=at,repeatType=reminderRepeatType);val id=repository.insertReminder(item).toInt();HubReminderWork.schedule(context,item.copy(id=id))}
-                    "editReminder"->{val current=repository.getReminder(editingReminderId);if(current!=null){val minutes=reminderDelayMinutes.toLongOrNull()?.coerceIn(0,525600)?:0L;val changed=current.copy(title=title,message=details,triggerAt=System.currentTimeMillis()+minutes*60000L,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}
+                    "editReminder"->{val current=repository.getReminder(editingReminderId);if(current!=null){val minutes=reminderDelayMinutes.toLongOrNull()?.coerceIn(0,525600)?:0L;val changed=current.copy(title=title,message=details,triggerAt=System.currentTimeMillis()+minutes*60000L,repeatType=reminderRepeatType,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}
                     "journal"->repository.insertJournalEntry(JournalEntity(title=title,content=details))
                     "review"->{val date=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date());repository.saveDailyReview(DailyReviewEntity(localDate=date,highlights=title,challenges=details))}
                 }
@@ -218,9 +219,18 @@ class HubReminderWorker(context:Context,params:WorkerParameters):CoroutineWorker
             manager.notify(100000+id,notification)
         }
         val nextAt = when(item.repeatType) {
-            "প্রতিদিন" -> Calendar.getInstance().apply { timeInMillis=item.triggerAt; add(Calendar.DAY_OF_YEAR,1) }.timeInMillis
-            "প্রতি সপ্তাহে" -> Calendar.getInstance().apply { timeInMillis=item.triggerAt; add(Calendar.WEEK_OF_YEAR,1) }.timeInMillis
-            "প্রতি মাসে" -> Calendar.getInstance().apply { timeInMillis=item.triggerAt; add(Calendar.MONTH,1) }.timeInMillis
+            "প্রতিদিন" -> Calendar.getInstance().apply {
+                timeInMillis = item.triggerAt
+                do { add(Calendar.DAY_OF_YEAR, 1) } while (timeInMillis <= System.currentTimeMillis())
+            }.timeInMillis
+            "প্রতি সপ্তাহে" -> Calendar.getInstance().apply {
+                timeInMillis = item.triggerAt
+                do { add(Calendar.WEEK_OF_YEAR, 1) } while (timeInMillis <= System.currentTimeMillis())
+            }.timeInMillis
+            "প্রতি মাসে" -> Calendar.getInstance().apply {
+                timeInMillis = item.triggerAt
+                do { add(Calendar.MONTH, 1) } while (timeInMillis <= System.currentTimeMillis())
+            }.timeInMillis
             else -> null
         }
         if(nextAt!=null) {
