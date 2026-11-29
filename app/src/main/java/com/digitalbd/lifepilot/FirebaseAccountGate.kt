@@ -149,18 +149,30 @@ internal fun FirebaseAccountGate(
                         busy = true
                         message = null
                         auth.currentUser?.reload()?.addOnCompleteListener { task ->
-                            busy = false
                             if (task.isSuccessful) {
                                 val refreshed = auth.currentUser
                                 if (refreshed?.isEmailVerified == true) {
-                                    showVerifiedAccount(refreshed)
-                                    message = tr("ইমেইল যাচাই সফল হয়েছে।", "Email verified successfully.")
+                                    // Refresh the ID token so Firestore security rules receive email_verified=true.
+                                    refreshed.getIdToken(true).addOnCompleteListener { tokenTask ->
+                                        busy = false
+                                        if (tokenTask.isSuccessful) {
+                                            showVerifiedAccount(refreshed)
+                                            message = tr("ইমেইল যাচাই সফল হয়েছে।", "Email verified successfully.")
+                                        } else {
+                                            message = tokenTask.exception?.localizedMessage ?: tr("যাচাই টোকেন আপডেট হয়নি। আবার চেষ্টা করুন।", "Could not refresh the verified account token. Please retry.")
+                                        }
+                                    }
                                 } else {
+                                    busy = false
                                     message = tr("এখনো যাচাই হয়নি। ইমেইলের লিংকে ক্লিক করে আবার চেষ্টা করুন।", "Email is not verified yet. Open the email link and try again.")
                                 }
                             } else {
+                                busy = false
                                 message = task.exception?.localizedMessage ?: tr("যাচাই অবস্থা দেখা যায়নি।", "Could not refresh verification status.")
                             }
+                        } ?: run {
+                            busy = false
+                            message = tr("অ্যাকাউন্ট পাওয়া যায়নি। আবার লগইন করুন।", "Account session was not found. Please sign in again.")
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
