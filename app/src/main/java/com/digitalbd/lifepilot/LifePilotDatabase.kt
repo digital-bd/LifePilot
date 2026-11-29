@@ -38,11 +38,11 @@ abstract class LifePilotDatabase : RoomDatabase() {
                         id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                         goalId INTEGER NOT NULL,
                         title TEXT NOT NULL,
-                        description TEXT NOT NULL DEFAULT '',
+                        description TEXT NOT NULL,
                         dueDate INTEGER,
-                        isCompleted INTEGER NOT NULL DEFAULT 0,
+                        isCompleted INTEGER NOT NULL,
                         completedAt INTEGER,
-                        sortOrder INTEGER NOT NULL DEFAULT 0,
+                        sortOrder INTEGER NOT NULL,
                         createdAt INTEGER NOT NULL
                     )
                 """.trimIndent())
@@ -53,11 +53,11 @@ abstract class LifePilotDatabase : RoomDatabase() {
                     CREATE TABLE IF NOT EXISTS routines (
                         id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                         title TEXT NOT NULL,
-                        description TEXT NOT NULL DEFAULT '',
-                        frequency TEXT NOT NULL DEFAULT 'প্রতিদিন',
-                        daysOfWeek TEXT NOT NULL DEFAULT '',
-                        timeOfDay TEXT NOT NULL DEFAULT '',
-                        isActive INTEGER NOT NULL DEFAULT 1,
+                        description TEXT NOT NULL,
+                        frequency TEXT NOT NULL,
+                        daysOfWeek TEXT NOT NULL,
+                        timeOfDay TEXT NOT NULL,
+                        isActive INTEGER NOT NULL,
                         createdAt INTEGER NOT NULL,
                         updatedAt INTEGER NOT NULL
                     )
@@ -69,13 +69,13 @@ abstract class LifePilotDatabase : RoomDatabase() {
                     CREATE TABLE IF NOT EXISTS reminders (
                         id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                         title TEXT NOT NULL,
-                        message TEXT NOT NULL DEFAULT '',
+                        message TEXT NOT NULL,
                         triggerAt INTEGER NOT NULL,
-                        offsetMinutes INTEGER NOT NULL DEFAULT 0,
-                        repeatType TEXT NOT NULL DEFAULT 'একবার',
-                        repeatInterval INTEGER NOT NULL DEFAULT 1,
-                        isEnabled INTEGER NOT NULL DEFAULT 1,
-                        isCompleted INTEGER NOT NULL DEFAULT 0,
+                        offsetMinutes INTEGER NOT NULL,
+                        repeatType TEXT NOT NULL,
+                        repeatInterval INTEGER NOT NULL,
+                        isEnabled INTEGER NOT NULL,
+                        isCompleted INTEGER NOT NULL,
                         snoozedUntil INTEGER,
                         linkedTaskId INTEGER,
                         linkedPlannerId INTEGER,
@@ -90,11 +90,11 @@ abstract class LifePilotDatabase : RoomDatabase() {
                     CREATE TABLE IF NOT EXISTS daily_reviews (
                         id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                         localDate TEXT NOT NULL,
-                        highlights TEXT NOT NULL DEFAULT '',
-                        challenges TEXT NOT NULL DEFAULT '',
-                        gratitude TEXT NOT NULL DEFAULT '',
-                        tomorrowPriority TEXT NOT NULL DEFAULT '',
-                        mood TEXT NOT NULL DEFAULT '',
+                        highlights TEXT NOT NULL,
+                        challenges TEXT NOT NULL,
+                        gratitude TEXT NOT NULL,
+                        tomorrowPriority TEXT NOT NULL,
+                        mood TEXT NOT NULL,
                         createdAt INTEGER NOT NULL,
                         updatedAt INTEGER NOT NULL
                     )
@@ -104,14 +104,14 @@ abstract class LifePilotDatabase : RoomDatabase() {
                 db.execSQL("""
                     CREATE TABLE IF NOT EXISTS app_settings (
                         id INTEGER NOT NULL PRIMARY KEY,
-                        language TEXT NOT NULL DEFAULT 'বাংলা',
-                        themeMode TEXT NOT NULL DEFAULT 'system',
-                        weekStartsOn INTEGER NOT NULL DEFAULT 7,
-                        defaultReminderMinutes INTEGER NOT NULL DEFAULT 10,
-                        focusWorkMinutes INTEGER NOT NULL DEFAULT 25,
-                        focusShortBreakMinutes INTEGER NOT NULL DEFAULT 5,
-                        focusLongBreakMinutes INTEGER NOT NULL DEFAULT 15,
-                        dailyFocusGoalMinutes INTEGER NOT NULL DEFAULT 120,
+                        language TEXT NOT NULL,
+                        themeMode TEXT NOT NULL,
+                        weekStartsOn INTEGER NOT NULL,
+                        defaultReminderMinutes INTEGER NOT NULL0,
+                        focusWorkMinutes INTEGER NOT NULL,
+                        focusShortBreakMinutes INTEGER NOT NULL,
+                        focusLongBreakMinutes INTEGER NOT NULL5,
+                        dailyFocusGoalMinutes INTEGER NOT NULL20,
                         updatedAt INTEGER NOT NULL
                     )
                 """.trimIndent())
