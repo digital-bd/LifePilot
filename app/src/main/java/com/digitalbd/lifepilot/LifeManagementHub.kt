@@ -50,42 +50,7 @@ private fun isSameLocalDay(timestamp: Long, other: Long): Boolean {
     return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
 }
 
-private fun calculateHabitStreak(logs: List<HabitLogEntity>, frequency: String, now: Long = System.currentTimeMillis()): Int {
-    val completedDays = logs.filter { it.isCompleted }.map { log ->
-        Calendar.getInstance().apply { timeInMillis = log.date }.let {
-            it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR)
-        }
-    }.toSet()
-    val today = Calendar.getInstance().apply { timeInMillis = now }
-    if (frequency != "প্রতিদিন") {
-        val week = (today.clone() as Calendar).apply {
-            firstDayOfWeek = Calendar.SATURDAY
-            set(Calendar.DAY_OF_WEEK, Calendar.SATURDAY)
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }
-        var streak = 0
-        repeat(520) {
-            val weekStart = week.timeInMillis
-            val weekEnd = (week.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 7) }.timeInMillis
-            val hasCompletion = logs.any { it.isCompleted && it.date >= weekStart && it.date < weekEnd }
-            if (hasCompletion) streak++ else return streak
-            week.add(Calendar.DAY_OF_YEAR, -7)
-        }
-        return streak
-    }
-    val yesterday = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
-    val todayKey = today.get(Calendar.YEAR) * 1000 + today.get(Calendar.DAY_OF_YEAR)
-    val yesterdayKey = yesterday.get(Calendar.YEAR) * 1000 + yesterday.get(Calendar.DAY_OF_YEAR)
-    var cursor = if (todayKey in completedDays) today else if (yesterdayKey in completedDays) yesterday else return 0
-    var streak = 0
-    while (true) {
-        val key = cursor.get(Calendar.YEAR) * 1000 + cursor.get(Calendar.DAY_OF_YEAR)
-        if (key !in completedDays) break
-        streak++
-        cursor.add(Calendar.DAY_OF_YEAR, -1)
-    }
-    return streak
-}
+
 
 
 @Composable
@@ -229,7 +194,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 if (habits.isEmpty()) Text(T("নতুন অভ্যাস যোগ করে প্রতিদিনের অগ্রগতি লিখে রাখুন।","Add a habit to track your daily progress."))
                 Column { habits.forEach { h ->
                     val logs by repository.observeHabitLogs(h.id).collectAsState(initial=emptyList())
-                    val streak = calculateHabitStreak(logs, h.frequency)
+                    val streak = HabitStreakCalculator.calculate(logs, h.frequency)
                     val todayDone = logs.any { it.isCompleted && isSameLocalDay(it.date,System.currentTimeMillis()) }
                     Card(Modifier.fillMaxWidth().padding(vertical=4.dp)) {
                         Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
