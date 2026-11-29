@@ -62,7 +62,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
         }
     }
     Column(Modifier.fillMaxSize().padding(12.dp)) {
-        Text("Life Management",style=MaterialTheme.typography.headlineSmall,color=HubNavy)
+        Text("Life Management",style=MaterialTheme.typography.headlineSmall,color=MaterialTheme.colorScheme.onSurface)
         Text("অভ্যাস, রুটিন, রিমাইন্ডার ও ব্যক্তিগত অগ্রগতি")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
             listOf("অভ্যাস","রুটিন","রিমাইন্ডার","জার্নাল","ফোকাস","দিনলিপি","প্রোফাইল","রিপোর্ট","সেটিংস").forEach {
@@ -73,22 +73,22 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
         when(tab) {
             "অভ্যাস" -> {
                 Row { Text("দৈনিক অভ্যাস",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="habit"}){Text("+ যোগ")} }
-                LazyColumn { items(habits,key={it.id}) { h -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(h.title,color=HubNavy);Text(h.frequency)};TextButton(onClick={scope.launch{val c=java.util.Calendar.getInstance();c.set(11,0);c.set(12,0);c.set(13,0);c.set(14,0);val start=c.timeInMillis;c.add(java.util.Calendar.DAY_OF_YEAR,1);val end=c.timeInMillis;val existing=repository.getHabitLogForDay(h.id,start,end);if(existing==null)repository.insertHabitLog(HabitLogEntity(habitId=h.id,date=start,completedCount=h.targetCount,isCompleted=true))else repository.insertHabitLog(existing.copy(completedCount=h.targetCount,isCompleted=true,updatedAt=System.currentTimeMillis()))}}){Text("আজ সম্পন্ন")};TextButton(onClick={scope.launch{repository.deleteHabit(h)}}){Text("মুছুন")}}} } }
+                LazyColumn { items(habits,key={it.id}) { h -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(h.title,color=MaterialTheme.colorScheme.onSurface);Text(h.frequency)};TextButton(onClick={scope.launch{val c=java.util.Calendar.getInstance();c.set(11,0);c.set(12,0);c.set(13,0);c.set(14,0);val start=c.timeInMillis;c.add(java.util.Calendar.DAY_OF_YEAR,1);val end=c.timeInMillis;val existing=repository.getHabitLogForDay(h.id,start,end);if(existing==null)repository.insertHabitLog(HabitLogEntity(habitId=h.id,date=start,completedCount=h.targetCount,isCompleted=true))else repository.insertHabitLog(existing.copy(completedCount=h.targetCount,isCompleted=true,updatedAt=System.currentTimeMillis()))}}){Text("আজ সম্পন্ন")};TextButton(onClick={scope.launch{repository.deleteHabit(h)}}){Text("মুছুন")}}} } }
             }
             "রুটিন" -> {
                 Row { Text("রুটিন",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="routine"}){Text("+ যোগ")} }
-                LazyColumn { items(routines,key={it.id}) { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(r.title,color=HubNavy);Text(r.frequency+" "+r.timeOfDay)};TextButton(onClick={scope.launch{repository.updateRoutine(r.copy(isActive=!r.isActive,updatedAt=System.currentTimeMillis()))}}){Text(if(r.isActive)"বন্ধ" else "চালু")};TextButton(onClick={scope.launch{repository.deleteRoutine(r)}}){Text("মুছুন")}}} } }
+                LazyColumn { items(routines,key={it.id}) { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Row(Modifier.padding(8.dp)){Column(Modifier.weight(1f)){Text(r.title,color=MaterialTheme.colorScheme.onSurface);Text(r.frequency+" "+r.timeOfDay)};TextButton(onClick={scope.launch{repository.updateRoutine(r.copy(isActive=!r.isActive,updatedAt=System.currentTimeMillis()))}}){Text(if(r.isActive)"বন্ধ" else "চালু")};TextButton(onClick={scope.launch{repository.deleteRoutine(r)}}){Text("মুছুন")}}} } }
             }
             "রিমাইন্ডার" -> {
                 Row { Text("রিমাইন্ডার",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";editingReminderId=0;reminderDelayMinutes="5";reminderRepeatType="একবার";dialog="reminder"}){Text("+ যোগ") } }
-                LazyColumn { items(reminders,key={it.id}) { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(8.dp)){Text(r.title,color=HubNavy);Text(SimpleDateFormat("dd MMM, hh:mm a",Locale("bn","BD")).format(Date(r.snoozedUntil?:r.triggerAt)));Text("ধরন: "+r.repeatType);Row {TextButton(onClick={title=r.title;details=r.message;editingReminderId=r.id;reminderDelayMinutes="5";reminderRepeatType=r.repeatType;dialog="editReminder"}){Text("সম্পাদনা")};TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=!r.isEnabled,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text(if(r.isEnabled)"বন্ধ" else "চালু")};TextButton(onClick={scope.launch{val changed=r.copy(isCompleted=true,isEnabled=false,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.cancel(context,r.id)}}){Text("সম্পন্ন")};TextButton(onClick={scope.launch{repository.deleteReminder(r);HubReminderWork.cancel(context,r.id)}}){Text("মুছুন")}};Row {listOf(5,10,30).forEach { m -> TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=true,isCompleted=false,snoozedUntil=System.currentTimeMillis()+m*60000L,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text("$m মিনিট পরে")}}}}} } }
+                LazyColumn { items(reminders,key={it.id}) { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(8.dp)){Text(r.title,color=MaterialTheme.colorScheme.onSurface);Text(SimpleDateFormat("dd MMM, hh:mm a",Locale("bn","BD")).format(Date(r.snoozedUntil?:r.triggerAt)));Text("ধরন: "+r.repeatType);Row {TextButton(onClick={title=r.title;details=r.message;editingReminderId=r.id;reminderDelayMinutes="5";reminderRepeatType=r.repeatType;dialog="editReminder"}){Text("সম্পাদনা")};TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=!r.isEnabled,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text(if(r.isEnabled)"বন্ধ" else "চালু")};TextButton(onClick={scope.launch{val changed=r.copy(isCompleted=true,isEnabled=false,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.cancel(context,r.id)}}){Text("সম্পন্ন")};TextButton(onClick={scope.launch{repository.deleteReminder(r);HubReminderWork.cancel(context,r.id)}}){Text("মুছুন")}};Row {listOf(5,10,30).forEach { m -> TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=true,isCompleted=false,snoozedUntil=System.currentTimeMillis()+m*60000L,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text("$m মিনিট পরে")}}}}} } }
             }
             "জার্নাল" -> {
                 Row { Text("জার্নাল",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="journal"}){Text("+ লেখা")} }
-                LazyColumn { items(journals,key={it.id}) { j -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(j.title,color=HubNavy);Text(j.content);TextButton(onClick={scope.launch{repository.deleteJournalEntry(j)}}){Text("মুছুন")}}} } }
+                LazyColumn { items(journals,key={it.id}) { j -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(j.title,color=MaterialTheme.colorScheme.onSurface);Text(j.content);TextButton(onClick={scope.launch{repository.deleteJournalEntry(j)}}){Text("মুছুন")}}} } }
             }
             "ফোকাস" -> {
-                Text("ফোকাস টাইমার",style=MaterialTheme.typography.titleLarge,color=HubNavy)
+                Text("ফোকাস টাইমার",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
                 Text("%02d:%02d".format(remaining/60000,(remaining%60000)/1000),style=MaterialTheme.typography.displayMedium)
                 Row { listOf(25,45,60).forEach { m -> OutlinedButton(onClick={if(!running){focusMinutes=m;remaining=m*60000L}},modifier=Modifier.padding(end=3.dp)){Text(m.toString()+" মিনিট")} } }
                 Row { Button(onClick={if(!running){if(remaining<=0L) remaining=focusMinutes*60000L;endAt=System.currentTimeMillis()+remaining;running=true}else {remaining=(endAt-System.currentTimeMillis()).coerceAtLeast(0L);running=false}}){Text(if(running)"বিরতি" else if(remaining>0L)"আবার শুরু" else "শুরু")};TextButton(onClick={running=false;remaining=0L;endAt=0L}){Text("রিসেট")} }
@@ -96,21 +96,21 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             }
             "দিনলিপি" -> {
                 Row { Text("দৈনিক পর্যালোচনা",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="review"}){Text("আজ লিখুন")} }
-                LazyColumn { items(reviews,key={it.id}) { d -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(d.localDate,color=HubNavy);Text(d.highlights);Text("আগামীকাল: "+d.tomorrowPriority)}} } }
+                LazyColumn { items(reviews,key={it.id}) { d -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(d.localDate,color=MaterialTheme.colorScheme.onSurface);Text(d.highlights);Text("আগামীকাল: "+d.tomorrowPriority)}} } }
             }
             "প্রোফাইল" -> {
-                Text("প্রোফাইল",style=MaterialTheme.typography.titleLarge,color=HubNavy)
+                Text("প্রোফাইল",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
                 OutlinedTextField(title,{title=it},label={Text("আপনার নাম")},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(details,{details=it},label={Text("পেশা")},modifier=Modifier.fillMaxWidth())
                 Button(onClick={scope.launch{repository.saveProfile((profile?:ProfileEntity()).copy(name=title,profession=details,updatedAt=System.currentTimeMillis()))}}){Text("সংরক্ষণ")}
             }
             "রিপোর্ট" -> {
-                Text("আপনার অগ্রগতির সারাংশ",style=MaterialTheme.typography.titleLarge,color=HubNavy)
+                Text("আপনার অগ্রগতির সারাংশ",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
                 Card(Modifier.fillMaxWidth().padding(vertical=4.dp)){Column(Modifier.padding(12.dp)){Text("অভ্যাস: "+habits.size);Text("সক্রিয় রুটিন: "+routines.count{it.isActive});Text("রিমাইন্ডার: "+reminders.count{it.isEnabled});Text("জার্নাল লেখা: "+journals.size);Text("দৈনিক পর্যালোচনা: "+reviews.size);Text("সম্পন্ন ফোকাস সেশন: "+sessions.count{it.isCompleted});Text("ফোকাস সময়: "+sessions.filter{it.isCompleted}.sumOf{it.actualDurationSeconds}/60+" মিনিট")}}
                 Text("এগুলো এই ডিভাইসে সংরক্ষিত তথ্যের ভিত্তিতে গণনা করা হয়েছে।")
             }
             "সেটিংস" -> {
-                Text("অ্যাপ সেটিংস",style=MaterialTheme.typography.titleLarge,color=HubNavy)
+                Text("অ্যাপ সেটিংস",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
                 Text("ভাষা")
                 Row { listOf("বাংলা","English").forEach { v -> FilterChip(selected=(settings?.language?: "বাংলা")==v,onClick={scope.launch{repository.saveAppSettings((settings?:AppSettingsEntity()).copy(language=v,updatedAt=System.currentTimeMillis()))}},label={Text(v)},modifier=Modifier.padding(end=6.dp)) } }
                 Text("থিম")
