@@ -69,6 +69,33 @@ object LifePilotBackup {
             }
         }
 
+        // Validate every row and column before touching the current database.
+        // A malformed or incompatible file must never clear existing user data.
+        val allowedColumns = mutableMapOf<String, Set<String>>()
+        val readableDb = database.openHelper.readableDatabase
+        for (table in tables) {
+            val allowed = mutableSetOf<String>()
+            readableDb.query("PRAGMA table_info(`$table`)").use { cursor ->
+                while (cursor.moveToNext()) allowed.add(cursor.getString(cursor.getColumnIndexOrThrow("name")))
+            }
+            if (allowed.isEmpty()) throw IOException("ডেটাবেসে প্রয়োজনীয় টেবিল নেই: $table")
+            allowedColumns[table] = allowed
+            val rows = data.getJSONArray(table)
+            for (i in 0 until rows.length()) {
+                val row = rows.optJSONObject(i) ?: throw IOException("ব্যাকআপে ভুল সারি পাওয়া গেছে: $table #$i")
+                val keys = row.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    if (key !in allowed) throw IOException("ব্যাকআপে অচেনা কলাম পাওয়া গেছে: $table.$key")
+                    val value = row.get(key)
+                    if (value != JSONObject.NULL && value !is String && value !is Boolean &&
+                        value !is Int && value !is Long && value !is Double) {
+                        throw IOException("ব্যাকআপে ভুল ডেটা পাওয়া গেছে: $table.$key")
+                    }
+                }
+            }
+        }
+
         var restored = 0
         database.withTransaction {
             val db = database.openHelper.writableDatabase
@@ -78,14 +105,9 @@ object LifePilotBackup {
                 for (i in 0 until rows.length()) {
                     val row = rows.getJSONObject(i)
                     val values = ContentValues()
-                    val allowed = mutableSetOf<String>()
-                    db.query("PRAGMA table_info(`$table`)").use { c ->
-                        while (c.moveToNext()) allowed.add(c.getString(c.getColumnIndexOrThrow("name")))
-                    }
                     val keys = row.keys()
                     while (keys.hasNext()) {
                         val key = keys.next()
-                        if (key !in allowed) throw IOException("ব্যাকআপে অচেনা কলাম পাওয়া গেছে: $table.$key")
                         val value = row.get(key)
                         when {
                             value == JSONObject.NULL -> values.putNull(key)
