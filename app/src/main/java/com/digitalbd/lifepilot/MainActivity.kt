@@ -45,8 +45,27 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val repository = (application as LifePilotApplication).repository
         setContent {
-            MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Gold, background = Page, surface = Color.White)) {
-                Surface(Modifier.fillMaxSize(), color = Page) { LifePilotApp(repository, this) }
+            val appSettings by repository.appSettings.collectAsState(initial = null)
+            val darkMode = when(appSettings?.themeMode ?: "system") {
+                "dark" -> true
+                "light" -> false
+                else -> androidx.compose.foundation.isSystemInDarkTheme()
+            }
+            val scheme = if(darkMode) darkColorScheme(
+                primary = Color(0xFFB7C8E8),
+                secondary = Gold,
+                background = Color(0xFF101827),
+                surface = Color(0xFF1B2638),
+                onBackground = Color(0xFFF2F4F8),
+                onSurface = Color(0xFFF2F4F8)
+            ) else lightColorScheme(
+                primary = Navy,
+                secondary = Gold,
+                background = Page,
+                surface = Color.White
+            )
+            MaterialTheme(colorScheme = scheme) {
+                Surface(Modifier.fillMaxSize(), color = scheme.background) { LifePilotApp(repository, this) }
             }
         }
     }
