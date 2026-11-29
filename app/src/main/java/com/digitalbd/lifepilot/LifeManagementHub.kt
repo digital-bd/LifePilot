@@ -104,6 +104,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var details by remember { mutableStateOf("") }
     var editingReminderId by remember { mutableIntStateOf(0) }
     var editingJournalId by remember { mutableIntStateOf(0) }
+    var editingRoutineId by remember { mutableIntStateOf(0) }
     var editingReviewId by remember { mutableIntStateOf(0) }
     var gratitude by remember { mutableStateOf("") }
     var tomorrowPriority by remember { mutableStateOf("") }
@@ -256,6 +257,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                             }
                             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                                 Button(enabled=item.isActive && !completedToday,onClick={scope.launch{repository.saveRoutineLog(RoutineLogEntity(routineId=item.id,localDate=today))}}) { Text(if(completedToday)T("আজ সম্পন্ন","Done today") else T("আজ সম্পন্ন করুন","Complete today")) }
+                                TextButton(onClick={title=item.title;details=item.description;editingRoutineId=item.id;routineFrequency=item.frequency;routineDays=item.daysOfWeek.split(",").mapNotNull{it.toIntOrNull()}.toSet();routineTime=item.timeOfDay;dialog="editRoutine"}){Text(T("সম্পাদনা","Edit"))}
                                 TextButton(onClick={scope.launch{repository.updateRoutine(item.copy(isActive=!item.isActive,updatedAt=System.currentTimeMillis())).also { RoutineReminderScheduler.schedule(context,item.copy(isActive=!item.isActive)) }}}){Text(if(item.isActive)T("বন্ধ","Pause") else T("চালু","Enable"))}
                                 TextButton(onClick={scope.launch{repository.deleteRoutine(item);RoutineReminderScheduler.cancel(context,item.id)}}){Text(T("মুছুন","Delete"))}
                             }
@@ -414,7 +416,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     )
     if(dialog.isNotEmpty()) AlertDialog(
         onDismissRequest={dialog=""},
-        title={Text(when(dialog){"habit"->T("নতুন অভ্যাস","New habit");"routine"->T("নতুন রুটিন","New routine");"reminder"->T("নতুন রিমাইন্ডার","New reminder");"editReminder"->T("রিমাইন্ডার সম্পাদনা","Edit reminder");"journal"->T("জার্নাল লেখা","Journal entry");"editJournal"->T("জার্নাল সম্পাদনা","Edit journal entry");else->T("আজকের পর্যালোচনা","Today’s review")})},
+        title={Text(when(dialog){"habit"->T("নতুন অভ্যাস","New habit");"routine"->T("নতুন রুটিন","New routine");"editRoutine"->T("রুটিন সম্পাদনা","Edit routine");"reminder"->T("নতুন রিমাইন্ডার","New reminder");"editReminder"->T("রিমাইন্ডার সম্পাদনা","Edit reminder");"journal"->T("জার্নাল লেখা","Journal entry");"editJournal"->T("জার্নাল সম্পাদনা","Edit journal entry");else->T("আজকের পর্যালোচনা","Today’s review")})},
         text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(title,{title=it},label={Text(T("শিরোনাম","Title"))})
             OutlinedTextField(details,{details=it},label={Text(T("বিবরণ","Description"))},minLines=3)
@@ -423,7 +425,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 OutlinedTextField(tomorrowPriority,{tomorrowPriority=it},label={Text(T("আগামীকালের অগ্রাধিকার","Tomorrow’s priority"))},minLines=2)
                 OutlinedTextField(reviewMood,{reviewMood=it},label={Text(T("আজকের মনের অবস্থা","Today’s mood"))},singleLine=true)
             }
-            if(dialog=="routine") {
+            if(dialog=="routine" || dialog=="editRoutine") {
                 Text(T("রুটিনের ধরন","Routine frequency"))
                 Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { listOf("প্রতিদিন","সাপ্তাহিক").forEach { v -> FilterChip(selected=routineFrequency==v,onClick={routineFrequency=v},label={Text(if(v=="প্রতিদিন")T("প্রতিদিন","Daily") else T("সাপ্তাহিক","Weekly"))}) } }
                 if(routineFrequency=="সাপ্তাহিক") {
@@ -445,7 +447,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             if(title.isNotBlank() || (dialog=="review" && (details.isNotBlank() || gratitude.isNotBlank() || tomorrowPriority.isNotBlank() || reviewMood.isNotBlank()))) scope.launch {
                 when(dialog) {
                     "habit"->repository.insertHabit(HabitEntity(title=title,description=details))
-                    "routine"->{ val validTime=Regex("^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$").matches(routineTime); if(validTime && (routineFrequency!="সাপ্তাহিক" || routineDays.isNotEmpty())) repository.insertRoutine(RoutineEntity(title=title,description=details,frequency=routineFrequency,daysOfWeek=if(routineFrequency=="সাপ্তাহিক")routineDays.sorted().joinToString(",") else "",timeOfDay=routineTime)).let { id -> RoutineReminderScheduler.schedule(context,RoutineEntity(id=id.toInt(),title=title,description=details,frequency=routineFrequency,daysOfWeek=if(routineFrequency=="সাপ্তাহিক")routineDays.sorted().joinToString(",") else "",timeOfDay=routineTime)) } else Toast.makeText(context,if(isEnglish) "Enter a valid time and select at least one weekday" else "সময় ও সাপ্তাহিক দিন ঠিকভাবে দিন",Toast.LENGTH_SHORT).show() }
+                    "routine","editRoutine"->{ val validTime=Regex("^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$").matches(routineTime); if(validTime && (routineFrequency!="সাপ্তাহিক" || routineDays.isNotEmpty())) { val days=if(routineFrequency=="সাপ্তাহিক")routineDays.sorted().joinToString(",") else ""; val current=routines.firstOrNull{it.id==editingRoutineId}; if(dialog=="editRoutine" && current!=null) { val changed=current.copy(title=title.trim(),description=details,frequency=routineFrequency,daysOfWeek=days,timeOfDay=routineTime,updatedAt=System.currentTimeMillis());repository.updateRoutine(changed);RoutineReminderScheduler.schedule(context,changed) } else { val newRoutine=RoutineEntity(title=title.trim(),description=details,frequency=routineFrequency,daysOfWeek=days,timeOfDay=routineTime);val id=repository.insertRoutine(newRoutine).toInt();RoutineReminderScheduler.schedule(context,newRoutine.copy(id=id)) } } else Toast.makeText(context,if(isEnglish) "Enter a valid time and select at least one weekday" else "সময় ও সাপ্তাহিক দিন ঠিকভাবে দিন",Toast.LENGTH_SHORT).show() }
                     "reminder"->{val minutes=reminderDelayMinutes.toLongOrNull()?.coerceIn(1,525600)?:5L;val at=System.currentTimeMillis()+minutes*60000L;val item=ReminderEntity(title=title,message=details,triggerAt=at,repeatType=reminderRepeatType);val id=repository.insertReminder(item).toInt();HubReminderWork.schedule(context,item.copy(id=id))}
                     "editReminder"->{val current=repository.getReminder(editingReminderId);if(current!=null){val minutes=reminderDelayMinutes.toLongOrNull()?.coerceIn(0,525600)?:0L;val changed=current.copy(title=title,message=details,triggerAt=System.currentTimeMillis()+minutes*60000L,repeatType=reminderRepeatType,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}
                     "journal"->{repository.insertJournalEntry(JournalEntity(title=title,content=details))}
