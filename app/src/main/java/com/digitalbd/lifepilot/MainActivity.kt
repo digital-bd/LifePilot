@@ -100,7 +100,7 @@ private fun LifePilotApp(repository: LifePilotRepository, activity: MainActivity
         when (section) {
             AppSection.HOME -> DashboardContent(tasks, goals, planner, { section = AppSection.TASKS }, { section = AppSection.GOALS }, { section = AppSection.PLANNER })
             AppSection.TASKS -> TasksContent(tasks, { showTaskDialog = true }, { task -> scope.launch { repository.updateTask(task.copy(isCompleted = !task.isCompleted, completedAt = if (!task.isCompleted) System.currentTimeMillis() else null)) } }, { task -> scope.launch { repository.deleteTask(task) } })
-            AppSection.GOALS -> GoalsContent(goals, { showGoalDialog = true }, { goal -> scope.launch { repository.updateGoal(goal.copy(progress = (goal.progress + 10).coerceAtMost(100), updatedAt = System.currentTimeMillis())) } }, { goal -> scope.launch { repository.deleteGoal(goal) } })
+            AppSection.GOALS -> GoalsContent(goals = goals, repository = repository, onAdd = { showGoalDialog = true }, onDelete = { goal -> scope.launch { repository.deleteGoal(goal) } })
             AppSection.PLANNER -> PlannerContent(planner, { showPlannerDialog = true }, { item -> scope.launch { repository.updatePlannerItem(item.copy(isCompleted = !item.isCompleted)); if (!item.isCompleted) PlannerReminderScheduler.cancel(activity, item.id) } }, { item -> scope.launch { repository.deletePlannerItem(item); PlannerReminderScheduler.cancel(activity, item.id) } })
             AppSection.MORE -> LifeManagementHub(repository, activity)
         }
@@ -154,13 +154,57 @@ private fun TasksContent(tasks: List<TaskEntity>, onAdd: () -> Unit, onToggle: (
 }
 
 @Composable
-private fun GoalsContent(goals: List<GoalEntity>, onAdd: () -> Unit, onProgress: (GoalEntity) -> Unit, onDelete: (GoalEntity) -> Unit) {
+private fun GoalsContent(goals: List<GoalEntity>, repository: LifePilotRepository, onAdd: () -> Unit, onDelete: (GoalEntity) -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) { Text("আমার লক্ষ্য", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Button(onClick = onAdd) { Text("+ লক্ষ্য") } }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("আমার লক্ষ্য", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Button(onClick = onAdd) { Text("+ লক্ষ্য") }
+        }
         Spacer(Modifier.height(10.dp))
         if (goals.isEmpty()) Text("এখনো কোনো লক্ষ্য যোগ করা হয়নি। একটি লক্ষ্য লিখে শুরু করুন।", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) { items(goals, key = { it.id }) { goal -> Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { Text(goal.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)); Text("${goal.progress}%") }; LinearProgressIndicator(progress = { goal.progress / 100f }, modifier = Modifier.fillMaxWidth()); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { onProgress(goal) }, enabled = goal.progress < 100) { Text("+১০%") }; TextButton(onClick = { onDelete(goal) }) { Text("মুছুন") } } } } } }
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) { items(goals, key = { it.id }) { goal -> GoalCard(goal, repository, { onDelete(goal) }) } }
     }
+}
+
+@Composable
+private fun GoalCard(goal: GoalEntity, repository: LifePilotRepository, onDelete: () -> Unit) {
+    val milestones by repository.observeMilestones(goal.id).collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    var showMilestoneDialog by remember { mutableStateOf(false) }
+    var milestoneTitle by remember { mutableStateOf("") }
+    var milestoneDescription by remember { mutableStateOf("") }
+    val completedCount = milestones.count { it.isCompleted }
+    val progress = if (milestones.isEmpty()) goal.progress else completedCount * 100 / milestones.size
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) { Text(goal.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)); Text("$progress%") }
+            LinearProgressIndicator(progress = { progress.coerceIn(0, 100) / 100f }, modifier = Modifier.fillMaxWidth())
+            if (milestones.isNotEmpty()) {
+                Text("মাইলফলক: $completedCount/${milestones.size}টি সম্পন্ন", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                milestones.forEach { milestone ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = milestone.isCompleted, onCheckedChange = { checked -> scope.launch { repository.updateMilestone(milestone.copy(isCompleted = checked, completedAt = if (checked) System.currentTimeMillis() else null)) } })
+                        Text(milestone.title, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+                        TextButton(onClick = { scope.launch { repository.deleteMilestone(milestone) } }) { Text("মুছুন") }
+                    }
+                }
+            } else Text("ছোট ধাপে ভাগ করতে মাইলফলক যোগ করুন।", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { milestoneTitle = ""; milestoneDescription = ""; showMilestoneDialog = true }) { Text("+ মাইলফলক") }
+                TextButton(onClick = onDelete) { Text("লক্ষ্য মুছুন") }
+            }
+        }
+    }
+    if (showMilestoneDialog) AlertDialog(
+        onDismissRequest = { showMilestoneDialog = false },
+        title = { Text("নতুন মাইলফলক") },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(milestoneTitle, { milestoneTitle = it }, label = { Text("মাইলফলকের নাম") }, singleLine = true)
+            OutlinedTextField(milestoneDescription, { milestoneDescription = it }, label = { Text("বিবরণ (ঐচ্ছিক)") }, minLines = 2)
+        } },
+        confirmButton = { TextButton(enabled = milestoneTitle.isNotBlank(), onClick = { scope.launch { repository.insertMilestone(MilestoneEntity(goalId = goal.id, title = milestoneTitle.trim(), description = milestoneDescription.trim(), sortOrder = milestones.size)) }; showMilestoneDialog = false }) { Text("সংরক্ষণ") } },
+        dismissButton = { TextButton(onClick = { showMilestoneDialog = false }) { Text("বাতিল") } }
+    )
 }
 
 @Composable
