@@ -72,12 +72,62 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var remaining by remember { mutableLongStateOf(0L) }
     var endAt by remember { mutableLongStateOf(0L) }
     var running by remember { mutableStateOf(false) }
-    LaunchedEffect(running, endAt) {
-        while (running) {
+    var timerStartedAt by remember { mutableLongStateOf(0L) }
+    var elapsedBeforePause by remember { mutableLongStateOf(0L) }
+    var timerLoaded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(settings) {
+        val saved = settings
+        if (!timerLoaded && saved != null) {
+            focusMinutes = saved.focusTimerPlannedMinutes.coerceIn(1, 240)
+            timerStartedAt = saved.focusTimerStartedAt
+            elapsedBeforePause = saved.focusTimerElapsedBeforeMs
+            remaining = if (saved.focusTimerRunning) {
+                (saved.focusTimerEndAt - System.currentTimeMillis()).coerceAtLeast(0L)
+            } else saved.focusTimerRemainingMs.coerceAtLeast(0L)
+            endAt = saved.focusTimerEndAt
+            running = saved.focusTimerRunning
+            timerLoaded = true
+        }
+    }
+
+    suspend fun saveTimerState(
+        isRunning: Boolean,
+        timerEndAt: Long,
+        remainingMs: Long,
+        startedAt: Long,
+        elapsedMs: Long,
+        plannedMinutes: Int
+    ) {
+        val current = settings ?: AppSettingsEntity()
+        repository.saveAppSettings(current.copy(
+            focusTimerRunning = isRunning,
+            focusTimerEndAt = timerEndAt,
+            focusTimerRemainingMs = remainingMs,
+            focusTimerStartedAt = startedAt,
+            focusTimerElapsedBeforeMs = elapsedMs,
+            focusTimerPlannedMinutes = plannedMinutes,
+            updatedAt = System.currentTimeMillis()
+        ))
+    }
+
+    LaunchedEffect(running, endAt, timerLoaded) {
+        while (running && timerLoaded) {
             remaining = (endAt - System.currentTimeMillis()).coerceAtLeast(0L)
             if (remaining == 0L) {
+                val completedAt = System.currentTimeMillis()
+                val actualMs = (elapsedBeforePause + (completedAt - timerStartedAt - elapsedBeforePause.coerceAtMost(completedAt - timerStartedAt))).coerceAtLeast(0L)
                 running = false
-                repository.insertFocusSession(FocusSessionEntity(plannedDurationMinutes=focusMinutes,actualDurationSeconds=focusMinutes*60,completedAt=System.currentTimeMillis(),isCompleted=true))
+                repository.insertFocusSession(FocusSessionEntity(
+                    plannedDurationMinutes = focusMinutes,
+                    actualDurationSeconds = (focusMinutes * 60L).coerceAtMost(actualMs / 1000L).toInt(),
+                    startedAt = timerStartedAt,
+                    completedAt = completedAt,
+                    isCompleted = true
+                ))
+                saveTimerState(false, 0L, 0L, 0L, 0L, focusMinutes)
+                timerStartedAt = 0L
+                elapsedBeforePause = 0L
             }
             delay(500)
         }
@@ -111,8 +161,45 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             "ফোকাস" -> {
                 Text("ফোকাস টাইমার",style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
                 Text("%02d:%02d".format(remaining/60000,(remaining%60000)/1000),style=MaterialTheme.typography.displayMedium)
-                Row { listOf(25,45,60).forEach { m -> OutlinedButton(onClick={if(!running){focusMinutes=m;remaining=m*60000L}},modifier=Modifier.padding(end=3.dp)){Text(m.toString()+" মিনিট")} } }
-                Row { Button(onClick={if(!running){if(remaining<=0L) remaining=focusMinutes*60000L;endAt=System.currentTimeMillis()+remaining;running=true}else {remaining=(endAt-System.currentTimeMillis()).coerceAtLeast(0L);running=false}}){Text(if(running)"বিরতি" else if(remaining>0L)"আবার শুরু" else "শুরু")};TextButton(onClick={running=false;remaining=0L;endAt=0L}){Text("রিসেট")} }
+                Row { listOf(25,45,60).forEach { m -> OutlinedButton(onClick={
+                    if(!running) scope.launch {
+                        focusMinutes=m
+                        remaining=m*60000L
+                        endAt=0L
+                        timerStartedAt=0L
+                        elapsedBeforePause=0L
+                        saveTimerState(false,0L,remaining,0L,0L,m)
+                    }
+                },modifier=Modifier.padding(end=3.dp)){Text(m.toString()+" মিনিট")} } }
+                Row {
+                    Button(onClick={
+                        if(!running) scope.launch {
+                            val now=System.currentTimeMillis()
+                            if(remaining<=0L) {
+                                remaining=focusMinutes*60000L
+                                timerStartedAt=now
+                                elapsedBeforePause=0L
+                            } else if(timerStartedAt==0L) timerStartedAt=now
+                            endAt=now+remaining
+                            running=true
+                            saveTimerState(true,endAt,remaining,timerStartedAt,elapsedBeforePause,focusMinutes)
+                        } else scope.launch {
+                            val now=System.currentTimeMillis()
+                            remaining=(endAt-now).coerceAtLeast(0L)
+                            elapsedBeforePause=(now-timerStartedAt).coerceAtLeast(0L)
+                            running=false
+                            saveTimerState(false,0L,remaining,timerStartedAt,elapsedBeforePause,focusMinutes)
+                        }
+                    }){Text(if(running)"বিরতি" else if(remaining>0L)"আবার শুরু" else "শুরু")}
+                    TextButton(onClick={
+                        running=false
+                        remaining=0L
+                        endAt=0L
+                        timerStartedAt=0L
+                        elapsedBeforePause=0L
+                        scope.launch { saveTimerState(false,0L,0L,0L,0L,focusMinutes) }
+                    }){Text("রিসেট")}
+                }
                 Text("সম্পন্ন সেশন: "+sessions.count{it.isCompleted})
             }
             "দিনলিপি" -> {
