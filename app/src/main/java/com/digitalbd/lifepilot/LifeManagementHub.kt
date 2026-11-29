@@ -59,6 +59,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var routineTime by remember { mutableStateOf("08:00") }
     var focusMinutes by remember { mutableIntStateOf(25) }
     LaunchedEffect(profile) { if (profile != null && tab == "প্রোফাইল") { title = profile!!.name; details = profile!!.profession } }
+    LaunchedEffect(routines) { routines.forEach { RoutineReminderScheduler.schedule(context, it) } }
     var showRestoreConfirm by remember { mutableStateOf(false) }
     var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
     val app = context.applicationContext as LifePilotApplication
@@ -164,8 +165,8 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                             }
                             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                                 Button(enabled=item.isActive && !completedToday,onClick={scope.launch{repository.saveRoutineLog(RoutineLogEntity(routineId=item.id,localDate=today))}}) { Text(if(completedToday)"আজ সম্পন্ন" else "আজ সম্পন্ন করুন") }
-                                TextButton(onClick={scope.launch{repository.updateRoutine(item.copy(isActive=!item.isActive,updatedAt=System.currentTimeMillis()))}}){Text(if(item.isActive)"বন্ধ" else "চালু")}
-                                TextButton(onClick={scope.launch{repository.deleteRoutine(item)}}){Text("মুছুন")}
+                                TextButton(onClick={scope.launch{repository.updateRoutine(item.copy(isActive=!item.isActive,updatedAt=System.currentTimeMillis())).also { RoutineReminderScheduler.schedule(context,item.copy(isActive=!item.isActive)) }}}){Text(if(item.isActive)"বন্ধ" else "চালু")}
+                                TextButton(onClick={scope.launch{repository.deleteRoutine(item);RoutineReminderScheduler.cancel(context,item.id)}}){Text("মুছুন")}
                             }
                             if(logs.isNotEmpty()) Text("সর্বশেষ: "+logs.take(5).joinToString(" • "){it.localDate},style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -307,7 +308,7 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             if(title.isNotBlank()) scope.launch {
                 when(dialog) {
                     "habit"->repository.insertHabit(HabitEntity(title=title,description=details))
-                    "routine"->{ val validTime=Regex("^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$").matches(routineTime); if(validTime && (routineFrequency!="সাপ্তাহিক" || routineDays.isNotEmpty())) repository.insertRoutine(RoutineEntity(title=title,description=details,frequency=routineFrequency,daysOfWeek=if(routineFrequency=="সাপ্তাহিক")routineDays.sorted().joinToString(",") else "",timeOfDay=routineTime)) else Toast.makeText(context,"সময় ও সাপ্তাহিক দিন ঠিকভাবে দিন",Toast.LENGTH_SHORT).show() }
+                    "routine"->{ val validTime=Regex("^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$").matches(routineTime); if(validTime && (routineFrequency!="সাপ্তাহিক" || routineDays.isNotEmpty())) repository.insertRoutine(RoutineEntity(title=title,description=details,frequency=routineFrequency,daysOfWeek=if(routineFrequency=="সাপ্তাহিক")routineDays.sorted().joinToString(",") else "",timeOfDay=routineTime)).let { id -> RoutineReminderScheduler.schedule(context,RoutineEntity(id=id.toInt(),title=title,description=details,frequency=routineFrequency,daysOfWeek=if(routineFrequency=="সাপ্তাহিক")routineDays.sorted().joinToString(",") else "",timeOfDay=routineTime)) } else Toast.makeText(context,"সময় ও সাপ্তাহিক দিন ঠিকভাবে দিন",Toast.LENGTH_SHORT).show() }
                     "reminder"->{val minutes=reminderDelayMinutes.toLongOrNull()?.coerceIn(1,525600)?:5L;val at=System.currentTimeMillis()+minutes*60000L;val item=ReminderEntity(title=title,message=details,triggerAt=at,repeatType=reminderRepeatType);val id=repository.insertReminder(item).toInt();HubReminderWork.schedule(context,item.copy(id=id))}
                     "editReminder"->{val current=repository.getReminder(editingReminderId);if(current!=null){val minutes=reminderDelayMinutes.toLongOrNull()?.coerceIn(0,525600)?:0L;val changed=current.copy(title=title,message=details,triggerAt=System.currentTimeMillis()+minutes*60000L,repeatType=reminderRepeatType,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}
                     "journal"->repository.insertJournalEntry(JournalEntity(title=title,content=details))
