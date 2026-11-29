@@ -13,6 +13,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.flow.first
 import androidx.work.workDataOf
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
@@ -69,14 +70,15 @@ class RoutineReminderWorker(context: Context, params: WorkerParameters) : Corout
         val allowed = Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (allowed) {
+            val english = app.repository.appSettings.first()?.language == "English"
             val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (Build.VERSION.SDK_INT >= 26) {
-                manager.createNotificationChannel(NotificationChannel("life_routines", "LifePilot রুটিন", NotificationManager.IMPORTANCE_DEFAULT))
+                manager.createNotificationChannel(NotificationChannel("life_routines", if (english) "LifePilot routines" else "LifePilot রুটিন", NotificationManager.IMPORTANCE_DEFAULT))
             }
             val notification = NotificationCompat.Builder(applicationContext, "life_routines")
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(routine.title)
-                .setContentText("আপনার নির্ধারিত রুটিনের সময় হয়েছে")
+                .setContentText(if (english) "It’s time for your scheduled routine" else "আপনার নির্ধারিত রুটিনের সময় হয়েছে")
                 .setAutoCancel(true)
                 .build()
             manager.notify(200000 + id, notification)
