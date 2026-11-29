@@ -107,11 +107,11 @@ abstract class LifePilotDatabase : RoomDatabase() {
                         language TEXT NOT NULL,
                         themeMode TEXT NOT NULL,
                         weekStartsOn INTEGER NOT NULL,
-                        defaultReminderMinutes INTEGER NOT NULL0,
+                        defaultReminderMinutes INTEGER NOT NULL,
                         focusWorkMinutes INTEGER NOT NULL,
                         focusShortBreakMinutes INTEGER NOT NULL,
-                        focusLongBreakMinutes INTEGER NOT NULL5,
-                        dailyFocusGoalMinutes INTEGER NOT NULL20,
+                        focusLongBreakMinutes INTEGER NOT NULL,
+                        dailyFocusGoalMinutes INTEGER NOT NULL,
                         updatedAt INTEGER NOT NULL
                     )
                 """.trimIndent())
