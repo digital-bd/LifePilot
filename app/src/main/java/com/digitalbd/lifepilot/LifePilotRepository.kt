@@ -11,6 +11,9 @@ class LifePilotRepository(
     val allTasks: Flow<List<TaskEntity>> = dao.observeTasks()
     val taskCount: Flow<Int> = dao.observeTaskCount()
     val completedTaskCount: Flow<Int> = dao.observeCompletedTaskCount()
+    fun completedTasksBetween(fromTime: Long, toTime: Long): Flow<Int> = dao.observeCompletedTasksBetween(fromTime, toTime)
+    fun completedHabitDaysBetween(fromTime: Long, toTime: Long): Flow<Int> = dao.observeCompletedHabitDaysBetween(fromTime, toTime)
+    fun focusSecondsBetween(fromTime: Long, toTime: Long): Flow<Long> = dao.observeFocusSecondsBetween(fromTime, toTime)
 
     suspend fun insertTask(task: TaskEntity) =
         dao.insertTask(task)
