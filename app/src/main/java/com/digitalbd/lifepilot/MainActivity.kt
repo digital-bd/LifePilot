@@ -230,8 +230,8 @@ private fun AddPlannerDialog(activity: MainActivity, onDismiss: () -> Unit, onSa
     var description by remember { mutableStateOf("") }
     var startAt by remember { mutableLongStateOf(System.currentTimeMillis() + 3_600_000L) }
     var reminder by remember { mutableIntStateOf(10) }
-    val dateText = SimpleDateFormat("dd MMM yyyy", Locale("bn", "BD")).format(Date(startAt))
-    val timeText = SimpleDateFormat("hh:mm a", Locale("bn", "BD")).format(Date(startAt))
+    val dateText = SimpleDateFormat("dd MMM yyyy", if (LocalAppEnglish.current) Locale.US else Locale("bn", "BD")).format(Date(startAt))
+    val timeText = SimpleDateFormat("hh:mm a", if (LocalAppEnglish.current) Locale.US else Locale("bn", "BD")).format(Date(startAt))
     AlertDialog(onDismissRequest = onDismiss, title = { Text(T("নতুন পরিকল্পনা","New plan")) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(title, { title = it }, label = { Text(T("কাজ/অনুষ্ঠানের নাম","Task or event name")) }, singleLine = true)
@@ -248,7 +248,7 @@ private fun AddPlannerDialog(activity: MainActivity, onDismiss: () -> Unit, onSa
             }
             Text(T("রিমাইন্ডার কত আগে?","How early should the reminder be?"), color = MaterialTheme.colorScheme.onSurface)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf(0, 5, 10, 30, 60).forEach { min -> if (reminder == min) Button(onClick = { reminder = min }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (min == 0) T("সময়মতো","At time") else "${min}m") } else OutlinedButton(onClick = { reminder = min }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (min == 0) "সময়মতো" else "${min}মি") } }
+                listOf(0, 5, 10, 30, 60).forEach { min -> if (reminder == min) Button(onClick = { reminder = min }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (min == 0) T("সময়মতো","At time") else "${min}m") } else OutlinedButton(onClick = { reminder = min }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (min == 0) T("সময়মতো","At time") else "${min}m") } }
             }
         }
     }, confirmButton = { TextButton(onClick = { if (title.isNotBlank()) onSave(title, description, startAt, reminder) }, enabled = title.isNotBlank()) { Text(T("সংরক্ষণ","Save")) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(T("বাতিল","Cancel")) } })
