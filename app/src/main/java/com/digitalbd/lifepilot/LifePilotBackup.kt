@@ -15,7 +15,7 @@ object LifePilotBackup {
     private val tables = listOf(
         "tasks", "goals", "planner_items", "habits", "habit_logs",
         "journal_entries", "focus_sessions", "user_profile", "milestones",
-        "routines", "reminders", "daily_reviews", "app_settings"
+        "routines", "routine_logs", "reminders", "daily_reviews", "app_settings"
     )
 
     suspend fun export(context: Context, database: LifePilotDatabase, uri: Uri) {
