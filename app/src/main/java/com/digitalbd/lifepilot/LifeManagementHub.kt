@@ -99,7 +99,6 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     val sessions by repository.allFocusSessions.collectAsState(initial = emptyList())
     val profile by repository.profile.collectAsState(initial = null)
     val settings by repository.appSettings.collectAsState(initial = null)
-    var tab by remember { mutableStateOf("অভ্যাস") }
     var dialog by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var details by remember { mutableStateOf("") }
@@ -110,6 +109,8 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var gratitude by remember { mutableStateOf("") }
     var tomorrowPriority by remember { mutableStateOf("") }
     var reviewMood by remember { mutableStateOf("") }
+    var profileName by remember { mutableStateOf("") }
+    var profileProfession by remember { mutableStateOf("") }
     var profileEmail by remember { mutableStateOf("") }
     var profileEducation by remember { mutableStateOf("") }
     var profileWorkHours by remember { mutableIntStateOf(8) }
@@ -120,7 +121,6 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var routineDays by remember { mutableStateOf(setOf<Int>()) }
     var routineTime by remember { mutableStateOf("08:00") }
     var focusMinutes by remember { mutableIntStateOf(25) }
-    LaunchedEffect(profile) { if (profile != null && tab == "প্রোফাইল") { title = profile!!.name; details = profile!!.profession; profileEmail=profile!!.email; profileEducation=profile!!.education; profileWorkHours=profile!!.dailyWorkHours; profileFocusGoal=profile!!.dailyFocusGoalMinutes } }
     LaunchedEffect(routines) { routines.forEach { RoutineReminderScheduler.schedule(context, it) } }
     LaunchedEffect(reminders) { reminders.forEach { HubReminderWork.schedule(context, it) } }
     var showRestoreConfirm by remember { mutableStateOf(false) }
@@ -144,15 +144,13 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
     var elapsedBeforePause by remember { mutableLongStateOf(0L) }
     var timerLoaded by remember { mutableStateOf(false) }
 
-    LaunchedEffect(tab, profile?.updatedAt) {
-        if (tab == "প্রোফাইল") {
-            title = profile?.name.orEmpty()
-            details = profile?.profession.orEmpty()
-            profileEmail = profile?.email.orEmpty()
-            profileEducation = profile?.education.orEmpty()
-            profileWorkHours = profile?.dailyWorkHours ?: 8
-            profileFocusGoal = profile?.dailyFocusGoalMinutes ?: 120
-        }
+    LaunchedEffect(profile?.updatedAt) {
+        profileName = profile?.name.orEmpty()
+        profileProfession = profile?.profession.orEmpty()
+        profileEmail = profile?.email.orEmpty()
+        profileEducation = profile?.education.orEmpty()
+        profileWorkHours = profile?.dailyWorkHours ?: 8
+        profileFocusGoal = profile?.dailyFocusGoalMinutes ?: 120
     }
 
     LaunchedEffect(settings) {
@@ -212,20 +210,17 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             delay(500)
         }
     }
-    Column(Modifier.fillMaxSize().padding(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
         Text(T("Life Management","Life Management"),style=MaterialTheme.typography.headlineSmall,color=MaterialTheme.colorScheme.onSurface)
         Text(T("অভ্যাস, রুটিন, রিমাইন্ডার ও ব্যক্তিগত অগ্রগতি","Habits, routines, reminders and personal progress"))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-            listOf("অভ্যাস","রুটিন","রিমাইন্ডার","জার্নাল","ফোকাস","দিনলিপি","প্রোফাইল","রিপোর্ট","সেটিংস").forEach {
-                if(tab==it) Button(onClick={tab=it},contentPadding=PaddingValues(7.dp)){Text(when(it){"অভ্যাস"->T("অভ্যাস","Habits");"রুটিন"->T("রুটিন","Routines");"রিমাইন্ডার"->T("রিমাইন্ডার","Reminders");"জার্নাল"->T("জার্নাল","Journal");"ফোকাস"->T("ফোকাস","Focus");"দিনলিপি"->T("দিনলিপি","Daily review");"প্রোফাইল"->T("প্রোফাইল","Profile");"রিপোর্ট"->T("রিপোর্ট","Reports");else->T("সেটিংস","Settings")})}
-                else TextButton(onClick={tab=it},contentPadding=PaddingValues(7.dp)){Text(when(it){"অভ্যাস"->T("অভ্যাস","Habits");"রুটিন"->T("রুটিন","Routines");"রিমাইন্ডার"->T("রিমাইন্ডার","Reminders");"জার্নাল"->T("জার্নাল","Journal");"ফোকাস"->T("ফোকাস","Focus");"দিনলিপি"->T("দিনলিপি","Daily review");"প্রোফাইল"->T("প্রোফাইল","Profile");"রিপোর্ট"->T("রিপোর্ট","Reports");else->T("সেটিংস","Settings")})}
-            }
-        }
-        when(tab) {
-            "অভ্যাস" -> {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(T("অভ্যাস","অভ্যাস"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                HorizontalDivider()
+
                 Row { Text(T("দৈনিক অভ্যাস","Daily habits"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";dialog="habit"}){Text(T("+ যোগ","+ Add"))} }
                 if (habits.isEmpty()) Text(T("নতুন অভ্যাস যোগ করে প্রতিদিনের অগ্রগতি লিখে রাখুন।","Add a habit to track your daily progress."))
-                LazyColumn { items(habits,key={it.id}) { h ->
+                Column { habits.forEach { h ->
                     val logs by repository.observeHabitLogs(h.id).collectAsState(initial=emptyList())
                     val streak = calculateHabitStreak(logs, h.frequency)
                     val todayDone = logs.any { it.isCompleted && isSameLocalDay(it.date,System.currentTimeMillis()) }
@@ -247,14 +242,16 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                                 TextButton(onClick={scope.launch{repository.updateHabit(h.copy(isActive=!h.isActive))}}){Text(if(h.isActive)T("বন্ধ","Pause") else T("চালু","Enable"))}
                                 TextButton(onClick={scope.launch{repository.deleteHabit(h)}}){Text(T("মুছুন","Delete"))}
                             }
-                        }
-                    }
-                } }
+                        } } } }
+            
             }
-            "রুটিন" -> {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(T("রুটিন","রুটিন"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                HorizontalDivider()
+
                 Row { Text(T("রুটিন","Routines"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";routineFrequency="প্রতিদিন";routineDays=emptySet();routineTime="08:00";dialog="routine"}){Text(T("+ যোগ","+ Add"))} }
                 if (routines.isEmpty()) Text(T("এখনো কোনো রুটিন নেই। নিয়মিত কাজ যোগ করুন।","No routines yet. Add a recurring activity."))
-                LazyColumn { items(routines,key={it.id}) { item ->
+                Column { routines.forEach { item ->
                     val logs by repository.observeRoutineLogs(item.id).collectAsState(initial=emptyList())
                     val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
                     val completedToday = logs.any { it.localDate == today }
@@ -272,19 +269,29 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                                 TextButton(onClick={scope.launch{repository.deleteRoutine(item);RoutineReminderScheduler.cancel(context,item.id)}}){Text(T("মুছুন","Delete"))}
                             }
                             if(logs.isNotEmpty()) Text(T("সর্বশেষ: ","Latest: ")+logs.take(5).joinToString(" • "){it.localDate},style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                } }
+                        } } } }
+            
             }
-            "রিমাইন্ডার" -> {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(T("রিমাইন্ডার","রিমাইন্ডার"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                HorizontalDivider()
+
                 Row { Text(T("রিমাইন্ডার","Reminders"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";editingReminderId=0;reminderDelayMinutes=(settings?.defaultReminderMinutes?:10).toString();reminderRepeatType="একবার";dialog="reminder"}){Text(T("+ যোগ","+ Add")) } }
-                LazyColumn { items(reminders,key={it.id}) { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(8.dp)){Text(r.title,color=MaterialTheme.colorScheme.onSurface);Text(SimpleDateFormat("dd MMM, hh:mm a",if(LocalAppEnglish.current) Locale.US else Locale("bn","BD")).format(Date(r.snoozedUntil?:r.triggerAt)));Text(T("ধরন: ","Repeat: ")+if(r.repeatType=="একবার")T("একবার","Once") else if(r.repeatType=="প্রতিদিন")T("প্রতিদিন","Daily") else if(r.repeatType=="প্রতি সপ্তাহে")T("সাপ্তাহিক","Weekly") else T("মাসিক","Monthly"));Row {TextButton(onClick={title=r.title;details=r.message;editingReminderId=r.id;reminderDelayMinutes="5";reminderRepeatType=r.repeatType;dialog="editReminder"}){Text(T("সম্পাদনা","Edit"))};TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=!r.isEnabled,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text(if(r.isEnabled)T("বন্ধ","Pause") else T("চালু","Enable"))};TextButton(onClick={scope.launch{val changed=r.copy(isCompleted=true,isEnabled=false,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.cancel(context,r.id)}}){Text(T("সম্পন্ন","Done"))};TextButton(onClick={scope.launch{repository.deleteReminder(r);HubReminderWork.cancel(context,r.id)}}){Text(T("মুছুন","Delete"))}};Row {listOf(5,10,30).forEach { m -> TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=true,isCompleted=false,snoozedUntil=System.currentTimeMillis()+m*60000L,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text("$m "+T("মিনিট পরে","min later"))}}}}} } }
+                Column { reminders.forEach { r -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(8.dp)){Text(r.title,color=MaterialTheme.colorScheme.onSurface);Text(SimpleDateFormat("dd MMM, hh:mm a",if(LocalAppEnglish.current) Locale.US else Locale("bn","BD")).format(Date(r.snoozedUntil?:r.triggerAt)));Text(T("ধরন: ","Repeat: ")+if(r.repeatType=="একবার")T("একবার","Once") else if(r.repeatType=="প্রতিদিন")T("প্রতিদিন","Daily") else if(r.repeatType=="প্রতি সপ্তাহে")T("সাপ্তাহিক","Weekly") else T("মাসিক","Monthly"));Row {TextButton(onClick={title=r.title;details=r.message;editingReminderId=r.id;reminderDelayMinutes="5";reminderRepeatType=r.repeatType;dialog="editReminder"}){Text(T("সম্পাদনা","Edit"))};TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=!r.isEnabled,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text(if(r.isEnabled)T("বন্ধ","Pause") else T("চালু","Enable"))};TextButton(onClick={scope.launch{val changed=r.copy(isCompleted=true,isEnabled=false,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.cancel(context,r.id)}}){Text(T("সম্পন্ন","Done"))};TextButton(onClick={scope.launch{repository.deleteReminder(r);HubReminderWork.cancel(context,r.id)}}){Text(T("মুছুন","Delete"))}};Row {listOf(5,10,30).forEach { m -> TextButton(onClick={scope.launch{val changed=r.copy(isEnabled=true,isCompleted=false,snoozedUntil=System.currentTimeMillis()+m*60000L,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}){Text("$m "+T("মিনিট পরে","min later"))}}}} } } }
+            
             }
-            "জার্নাল" -> {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(T("জার্নাল","জার্নাল"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                HorizontalDivider()
+
                 Row { Text(T("জার্নাল","Journal"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={title="";details="";editingJournalId=0;dialog="journal"}){Text(T("+ লেখা","+ Write"))} }
-                LazyColumn { items(journals,key={it.id}) { j -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(j.title,color=MaterialTheme.colorScheme.onSurface);Text(j.content);Row { TextButton(onClick={title=j.title;details=j.content;editingJournalId=j.id;dialog="editJournal"}){Text(T("সম্পাদনা","Edit"))};TextButton(onClick={scope.launch{repository.deleteJournalEntry(j)}}){Text(T("মুছুন","Delete"))} }}} } }
+                Column { journals.forEach { j -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(j.title,color=MaterialTheme.colorScheme.onSurface);Text(j.content);Row { TextButton(onClick={title=j.title;details=j.content;editingJournalId=j.id;dialog="editJournal"}){Text(T("সম্পাদনা","Edit"))};TextButton(onClick={scope.launch{repository.deleteJournalEntry(j)}}){Text(T("মুছুন","Delete"))} }} } } }
+            
             }
-            "ফোকাস" -> {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(T("ফোকাস","ফোকাস"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                HorizontalDivider()
+
                 Text(T("ফোকাস টাইমার","Focus timer"),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
                 Text("%02d:%02d".format(remaining/60000,(remaining%60000)/1000),style=MaterialTheme.typography.displayMedium)
                 Row { listOf(settings?.focusWorkMinutes ?: 25,45,60).distinct().forEach { m -> OutlinedButton(onClick={
@@ -328,26 +335,46 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                     }){Text(T("রিসেট","Reset"))}
                 }
                 Text(T("সম্পন্ন সেশন: ","Completed sessions: ")+sessions.count{it.isCompleted})
+            
             }
-            "দিনলিপি" -> {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(T("দিনলিপি","দিনলিপি"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                HorizontalDivider()
+
                 Row { Text(T("দৈনিক পর্যালোচনা","Daily review"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);Button(onClick={scope.launch{val date=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date());val existing=repository.getDailyReview(date);editingReviewId=existing?.id?:0;title=existing?.highlights.orEmpty();details=existing?.challenges.orEmpty();gratitude=existing?.gratitude.orEmpty();tomorrowPriority=existing?.tomorrowPriority.orEmpty();reviewMood=existing?.mood.orEmpty();dialog="review"}}){Text(T("আজ লিখুন","Write today"))} }
-                LazyColumn { items(reviews,key={it.id}) { d -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(d.localDate,color=MaterialTheme.colorScheme.onSurface);Text(T("আজকের ভালো দিক: ","Highlights: ")+d.highlights);Text(T("চ্যালেঞ্জ: ","Challenges: ")+d.challenges);Text(T("কৃতজ্ঞতা: ","Gratitude: ")+d.gratitude);Text(T("আগামীকাল: ","Tomorrow: ")+d.tomorrowPriority);if(d.mood.isNotBlank())Text(T("মনের অবস্থা: ","Mood: ")+d.mood);TextButton(onClick={scope.launch{editingReviewId=d.id;title=d.highlights;details=d.challenges;gratitude=d.gratitude;tomorrowPriority=d.tomorrowPriority;reviewMood=d.mood;dialog="review"}}){Text(T("সম্পাদনা","Edit"))}}} } }
+                Column { reviews.forEach { d -> Card(Modifier.fillMaxWidth().padding(vertical=3.dp)){Column(Modifier.padding(10.dp)){Text(d.localDate,color=MaterialTheme.colorScheme.onSurface);Text(T("আজকের ভালো দিক: ","Highlights: ")+d.highlights);Text(T("চ্যালেঞ্জ: ","Challenges: ")+d.challenges);Text(T("কৃতজ্ঞতা: ","Gratitude: ")+d.gratitude);Text(T("আগামীকাল: ","Tomorrow: ")+d.tomorrowPriority);if(d.mood.isNotBlank())Text(T("মনের অবস্থা: ","Mood: ")+d.mood);TextButton(onClick={scope.launch{editingReviewId=d.id;title=d.highlights;details=d.challenges;gratitude=d.gratitude;tomorrowPriority=d.tomorrowPriority;reviewMood=d.mood;dialog="review"}}){Text(T("সম্পাদনা","Edit"))}} } } }
+            
             }
-            "প্রোফাইল" -> {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(T("প্রোফাইল","প্রোফাইল"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                HorizontalDivider()
+
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(T("প্রোফাইল","Profile"),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
-                OutlinedTextField(title,{title=it},label={Text(T("আপনার নাম","Your name"))},modifier=Modifier.fillMaxWidth())
-                OutlinedTextField(details,{details=it},label={Text(T("পেশা","Profession"))},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(profileName,{profileName=it},label={Text(T("আপনার নাম","Your name"))},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(profileProfession,{profileProfession=it},label={Text(T("পেশা","Profession"))},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(profileEmail,{profileEmail=it},label={Text(T("ইমেইল (ঐচ্ছিক)","Email (optional)"))},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(profileEducation,{profileEducation=it},label={Text(T("শিক্ষাগত যোগ্যতা","Education"))},modifier=Modifier.fillMaxWidth())
                 Text(T("দৈনিক কাজের সময়: $profileWorkHours ঘণ্টা","Daily work hours: $profileWorkHours hours"))
                 Row { listOf(4,6,8,10,12).forEach { h -> FilterChip(selected=profileWorkHours==h,onClick={profileWorkHours=h},label={Text("$h")},modifier=Modifier.padding(end=4.dp)) } }
                 Text(T("দৈনিক ফোকাস লক্ষ্য: $profileFocusGoal মিনিট","Daily focus goal: $profileFocusGoal minutes"))
                 Row { listOf(60,90,120,180,240).forEach { m -> FilterChip(selected=profileFocusGoal==m,onClick={profileFocusGoal=m},label={Text("$m")},modifier=Modifier.padding(end=4.dp)) } }
-                Button(onClick={scope.launch{repository.saveProfile((profile?:ProfileEntity()).copy(name=title,profession=details,email=profileEmail,education=profileEducation,dailyWorkHours=profileWorkHours,dailyFocusGoalMinutes=profileFocusGoal,updatedAt=System.currentTimeMillis()))}}){Text(T("সংরক্ষণ","Save"))}
+                Button(onClick={
+                    val name = profileName.trim()
+                    if (name.isBlank()) Toast.makeText(context, if (isEnglish) "Enter your name" else "আপনার নাম লিখুন", Toast.LENGTH_SHORT).show()
+                    else scope.launch {
+                        runCatching { repository.saveProfile((profile ?: ProfileEntity()).copy(name=name, profession=profileProfession.trim(), email=profileEmail.trim(), education=profileEducation.trim(), dailyWorkHours=profileWorkHours, dailyFocusGoalMinutes=profileFocusGoal, updatedAt=System.currentTimeMillis())) }
+                            .onSuccess { Toast.makeText(context, if (isEnglish) "Profile saved" else "প্রোফাইল সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show() }
+                            .onFailure { error -> Toast.makeText(context, (if (isEnglish) "Profile save failed: " else "প্রোফাইল সংরক্ষণ হয়নি: ") + (error.message ?: ""), Toast.LENGTH_LONG).show() }
+                    }
+                }){Text(T("সংরক্ষণ","Save"))}
                 }
+            
             }
-            "রিপোর্ট" -> {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(T("রিপোর্ট","রিপোর্ট"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                HorizontalDivider()
+
                 var reportPeriod by remember { mutableStateOf("সপ্তাহ") }
                 val range = remember(reportPeriod) {
                     val end = Calendar.getInstance()
@@ -384,8 +411,12 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                     }
                 }
                 Text(T("সময়ভিত্তিক হিসাব স্থানীয়ভাবে সংরক্ষিত কাজ, অভ্যাস ও ফোকাস সেশনের তথ্য থেকে তৈরি।","Time-based metrics are calculated from tasks, habits and focus sessions stored on this device."))
+            
             }
-            "সেটিংস" -> {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(T("সেটিংস","সেটিংস"), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                HorizontalDivider()
+
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(T("অ্যাপ সেটিংস","App settings"),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
                 Text(T("ভাষা","Language"))
@@ -406,8 +437,10 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
                 OutlinedButton(onClick={restoreLauncher.launch(arrayOf("application/json","text/json"))}, modifier=Modifier.fillMaxWidth()) { Text(T("ব্যাকআপ থেকে পুনরুদ্ধার","Restore from backup")) }
                 Text(T("সতর্কতা: পুনরুদ্ধার করলে বর্তমান Life Management তথ্য ব্যাকআপের তথ্য দিয়ে প্রতিস্থাপিত হবে। আগে বর্তমান তথ্যের ব্যাকআপ রাখুন।","Warning: Restoring replaces current Life Management data with the backup. Back up your current data first."), color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.bodySmall)
                 }
+            
             }
         }
+
     }
     if(showRestoreConfirm) AlertDialog(
         onDismissRequest={showRestoreConfirm=false;pendingRestoreUri=null},
@@ -467,19 +500,78 @@ fun LifeManagementHub(repository: LifePilotRepository, context: Context) {
             }
         }},
         confirmButton={TextButton(onClick={
-            if(title.isNotBlank() || (dialog=="review" && (details.isNotBlank() || gratitude.isNotBlank() || tomorrowPriority.isNotBlank() || reviewMood.isNotBlank()))) scope.launch {
-                when(dialog) {
-                    "habit"->repository.insertHabit(HabitEntity(title=title,description=details))
-                    "routine","editRoutine"->{ val validTime=Regex("^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$").matches(routineTime); if(validTime && (routineFrequency!="সাপ্তাহিক" || routineDays.isNotEmpty())) { val days=if(routineFrequency=="সাপ্তাহিক")routineDays.sorted().joinToString(",") else ""; val current=routines.firstOrNull{it.id==editingRoutineId}; if(dialog=="editRoutine" && current!=null) { val changed=current.copy(title=title.trim(),description=details,frequency=routineFrequency,daysOfWeek=days,timeOfDay=routineTime,updatedAt=System.currentTimeMillis());repository.updateRoutine(changed);RoutineReminderScheduler.schedule(context,changed) } else { val newRoutine=RoutineEntity(title=title.trim(),description=details,frequency=routineFrequency,daysOfWeek=days,timeOfDay=routineTime);val id=repository.insertRoutine(newRoutine).toInt();if(Build.VERSION.SDK_INT>=33 && context is MainActivity) context.requestNotificationPermissionIfNeeded();RoutineReminderScheduler.schedule(context,newRoutine.copy(id=id)) } } else Toast.makeText(context,if(isEnglish) "Enter a valid time and select at least one weekday" else "সময় ও সাপ্তাহিক দিন ঠিকভাবে দিন",Toast.LENGTH_SHORT).show() }
-                    "reminder"->{val minutes=reminderDelayMinutes.toLongOrNull()?.coerceIn(1,525600)?:5L;val at=System.currentTimeMillis()+minutes*60000L;val item=ReminderEntity(title=title,message=details,triggerAt=at,repeatType=reminderRepeatType);val id=repository.insertReminder(item).toInt();if(Build.VERSION.SDK_INT>=33 && context is MainActivity) context.requestNotificationPermissionIfNeeded();HubReminderWork.schedule(context,item.copy(id=id))}
-                    "editReminder"->{val current=repository.getReminder(editingReminderId);if(current!=null){val minutes=reminderDelayMinutes.toLongOrNull()?.coerceIn(0,525600)?:0L;val changed=current.copy(title=title,message=details,triggerAt=System.currentTimeMillis()+minutes*60000L,repeatType=reminderRepeatType,isEnabled=true,isCompleted=false,snoozedUntil=null,updatedAt=System.currentTimeMillis());repository.updateReminder(changed);HubReminderWork.schedule(context,changed)}}
-                    "journal"->{repository.insertJournalEntry(JournalEntity(title=title,content=details))}
-                    "editJournal"->{val current=journals.firstOrNull{it.id==editingJournalId};if(current!=null)repository.updateJournalEntry(current.copy(title=title,content=details,updatedAt=System.currentTimeMillis()))}
-                    "review"->{val date=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date());val current=reviews.firstOrNull{it.id==editingReviewId};repository.saveDailyReview((current?:DailyReviewEntity(localDate=date)).copy(localDate=date,highlights=title,challenges=details,gratitude=gratitude,tomorrowPriority=tomorrowPriority,mood=reviewMood,updatedAt=System.currentTimeMillis()))}
+            val action = dialog
+            val savedTitle = title.trim()
+            val savedDetails = details
+            val savedGratitude = gratitude
+            val savedTomorrowPriority = tomorrowPriority
+            val savedMood = reviewMood
+            val savedRoutineFrequency = routineFrequency
+            val savedRoutineDays = routineDays.toSet()
+            val savedRoutineTime = routineTime
+            val savedReminderMinutes = reminderDelayMinutes.toLongOrNull()
+            val savedReminderRepeat = reminderRepeatType
+            val savedReminderId = editingReminderId
+            val savedJournalId = editingJournalId
+            val savedRoutineId = editingRoutineId
+            val savedReviewId = editingReviewId
+            val isReviewValid = action == "review" && (savedTitle.isNotBlank() || savedDetails.isNotBlank() || savedGratitude.isNotBlank() || savedTomorrowPriority.isNotBlank() || savedMood.isNotBlank())
+            if (savedTitle.isBlank() && !isReviewValid) {
+                Toast.makeText(context, if (isEnglish) "Please enter a title" else "শিরোনাম লিখুন", Toast.LENGTH_SHORT).show()
+                return@TextButton
+            }
+            scope.launch {
+                runCatching {
+                    when (action) {
+                        "habit" -> repository.insertHabit(HabitEntity(title=savedTitle, description=savedDetails))
+                        "routine", "editRoutine" -> {
+                            val validTime = Regex("^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$").matches(savedRoutineTime)
+                            if (!validTime || (savedRoutineFrequency != "প্রতিদিন" && savedRoutineDays.isEmpty())) throw IllegalArgumentException(if (isEnglish) "Enter a valid time and select at least one weekday" else "সময় ঠিকভাবে দিন এবং সাপ্তাহিক হলে অন্তত একটি দিন নির্বাচন করুন")
+                            val days = if (savedRoutineFrequency == "সাপ্তাহিক") savedRoutineDays.sorted().joinToString(",") else ""
+                            val current = routines.firstOrNull { it.id == savedRoutineId }
+                            if (action == "editRoutine" && current != null) {
+                                val changed = current.copy(title=savedTitle, description=savedDetails, frequency=savedRoutineFrequency, daysOfWeek=days, timeOfDay=savedRoutineTime, updatedAt=System.currentTimeMillis())
+                                repository.updateRoutine(changed); RoutineReminderScheduler.schedule(context, changed)
+                            } else {
+                                val newRoutine = RoutineEntity(title=savedTitle, description=savedDetails, frequency=savedRoutineFrequency, daysOfWeek=days, timeOfDay=savedRoutineTime)
+                                val id = repository.insertRoutine(newRoutine).toInt()
+                                if (Build.VERSION.SDK_INT >= 33 && context is MainActivity) context.requestNotificationPermissionIfNeeded()
+                                RoutineReminderScheduler.schedule(context, newRoutine.copy(id=id))
+                            }
+                        }
+                        "reminder" -> {
+                            val minutes = (savedReminderMinutes ?: 5L).coerceIn(1, 525600)
+                            val item = ReminderEntity(title=savedTitle, message=savedDetails, triggerAt=System.currentTimeMillis()+minutes*60000L, repeatType=savedReminderRepeat)
+                            val id = repository.insertReminder(item).toInt()
+                            if (Build.VERSION.SDK_INT >= 33 && context is MainActivity) context.requestNotificationPermissionIfNeeded()
+                            HubReminderWork.schedule(context, item.copy(id=id))
+                        }
+                        "editReminder" -> {
+                            val current = repository.getReminder(savedReminderId) ?: throw IllegalStateException("Reminder not found")
+                            val minutes = (savedReminderMinutes ?: 0L).coerceIn(0, 525600)
+                            val changed = current.copy(title=savedTitle, message=savedDetails, triggerAt=System.currentTimeMillis()+minutes*60000L, repeatType=savedReminderRepeat, isEnabled=true, isCompleted=false, snoozedUntil=null, updatedAt=System.currentTimeMillis())
+                            repository.updateReminder(changed); HubReminderWork.schedule(context, changed)
+                        }
+                        "journal" -> repository.insertJournalEntry(JournalEntity(title=savedTitle, content=savedDetails))
+                        "editJournal" -> {
+                            val current = journals.firstOrNull { it.id == savedJournalId } ?: throw IllegalStateException("Journal entry not found")
+                            repository.updateJournalEntry(current.copy(title=savedTitle, content=savedDetails, updatedAt=System.currentTimeMillis()))
+                        }
+                        "review" -> {
+                            val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                            val current = reviews.firstOrNull { it.id == savedReviewId }
+                            repository.saveDailyReview((current ?: DailyReviewEntity(localDate=date)).copy(localDate=date, highlights=savedTitle, challenges=savedDetails, gratitude=savedGratitude, tomorrowPriority=savedTomorrowPriority, mood=savedMood, updatedAt=System.currentTimeMillis()))
+                        }
+                        else -> throw IllegalStateException("Unknown save action: $action")
+                    }
+                }.onSuccess {
+                    dialog = ""
+                    Toast.makeText(context, if (isEnglish) "Saved successfully" else "সফলভাবে সংরক্ষণ হয়েছে", Toast.LENGTH_SHORT).show()
+                }.onFailure { error ->
+                    Toast.makeText(context, (if (isEnglish) "Save failed: " else "সংরক্ষণ হয়নি: ") + (error.message ?: "অজানা সমস্যা"), Toast.LENGTH_LONG).show()
                 }
             }
-            dialog=""
-        }){Text(T("সংরক্ষণ","Save"))}},
+        }){Text(T("সংরক্ষণ","Save"))}}
         dismissButton={TextButton(onClick={dialog=""}){Text(T("বাতিল","Cancel"))}}
     )
 }
