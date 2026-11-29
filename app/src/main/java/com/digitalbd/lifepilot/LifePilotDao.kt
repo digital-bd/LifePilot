@@ -133,6 +133,9 @@ interface LifePilotDao {
 
     @Query("SELECT * FROM routines ORDER BY isActive DESC, createdAt DESC")
     fun observeRoutines(): Flow<List<RoutineEntity>>
+
+    @Query("SELECT * FROM routines WHERE id = :id LIMIT 1")
+    suspend fun getRoutine(id: Int): RoutineEntity?
     
     // Routine completion history
     @Insert(onConflict = OnConflictStrategy.REPLACE)
