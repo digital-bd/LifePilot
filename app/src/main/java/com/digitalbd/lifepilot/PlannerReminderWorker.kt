@@ -26,7 +26,7 @@ class PlannerReminderWorker(context: Context, params: WorkerParameters) : Corout
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return Result.success()
         val message = item.description.ifBlank { "আপনার নির্ধারিত সময় হয়েছে।" }
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_lifepilot_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("LifePilot • " + item.title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
