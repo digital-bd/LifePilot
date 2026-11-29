@@ -25,6 +25,16 @@ interface LifePilotDao {
 
     @Query("SELECT COUNT(*) FROM tasks WHERE isCompleted = 1")
     fun observeCompletedTaskCount(): Flow<Int>
+    
+    @Query("SELECT COUNT(*) FROM tasks WHERE isCompleted = 1 AND completedAt >= :fromTime AND completedAt < :toTime")
+    fun observeCompletedTasksBetween(fromTime: Long, toTime: Long): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM habit_logs WHERE isCompleted = 1 AND date >= :fromTime AND date < :toTime")
+    fun observeCompletedHabitDaysBetween(fromTime: Long, toTime: Long): Flow<Int>
+
+    @Query("SELECT COALESCE(SUM(actualDurationSeconds), 0) FROM focus_sessions WHERE isCompleted = 1 AND completedAt >= :fromTime AND completedAt < :toTime")
+    fun observeFocusSecondsBetween(fromTime: Long, toTime: Long): Flow<Long>
+
 
 
     // Goals
