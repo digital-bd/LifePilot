@@ -91,10 +91,10 @@ private fun LifePilotApp(repository: LifePilotRepository, activity: MainActivity
             Spacer(Modifier.height(8.dp))
             Text(SimpleDateFormat("EEEE, dd MMMM yyyy", Locale("bn", "BD")).format(Date()), color = Gold)
         }
-        Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             AppSection.entries.forEach { item ->
                 if (section == item) Button(onClick = { section = item }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 8.dp)) { Text(item.label) }
-                else TextButton(onClick = { section = item }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 8.dp)) { Text(item.label, color = Navy) }
+                else TextButton(onClick = { section = item }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 8.dp)) { Text(item.label, color = MaterialTheme.colorScheme.onSurface) }
             }
         }
         when (section) {
@@ -130,11 +130,11 @@ private fun DashboardContent(tasks: List<TaskEntity>, goals: List<GoalEntity>, p
     val completed = todayTasks.count { it.isCompleted }
     val todayPlans = planner.filter { it.startAt in dayStart until dayEnd }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { Text("আপনার দিনটি গুছিয়ে নিন", color = Navy, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold); Text("ছোট ছোট অগ্রগতিই বড় পরিবর্তন আনে।", color = Color.DarkGray) }
+        item { Text("আপনার দিনটি গুছিয়ে নিন", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold); Text("ছোট ছোট অগ্রগতিই বড় পরিবর্তন আনে।", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { SummaryCard("আজকের কাজ", todayTasks.size.toString(), Modifier.weight(1f)); SummaryCard("সম্পন্ন", completed.toString(), Modifier.weight(1f)); SummaryCard("বাকি", (todayTasks.size-completed).toString(), Modifier.weight(1f)) } }
-        item { Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("আজকের কাজের অগ্রগতি", fontWeight = FontWeight.SemiBold, color = Navy); Text(if (todayTasks.isEmpty()) "আজকের জন্য কোনো কাজ নেই।" else "আপনি ${todayTasks.size}টির মধ্যে ${completed}টি কাজ সম্পন্ন করেছেন।"); Text("অগ্রগতি: ${if (todayTasks.isEmpty()) 0 else completed * 100 / todayTasks.size}%"); Button(onClick = onTasks, modifier = Modifier.fillMaxWidth()) { Text("কাজগুলো দেখুন") } } } }
-        item { Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("আপনার লক্ষ্য", fontWeight = FontWeight.SemiBold, color = Navy); Text("সক্রিয় লক্ষ্য: ${goals.count { it.status == "চলমান" }}টি"); OutlinedButton(onClick = onGoals, modifier = Modifier.fillMaxWidth()) { Text("লক্ষ্য ব্যবস্থাপনা") } } } }
-        item { Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("আজকের পরিকল্পনা", color = Navy, fontWeight = FontWeight.SemiBold); Text("${todayPlans.size}টি নির্ধারিত বিষয়"); OutlinedButton(onClick = onPlanner, modifier = Modifier.fillMaxWidth()) { Text("পরিকল্পনা দেখুন") } } } }
+        item { Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("আজকের কাজের অগ্রগতি", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface); Text(if (todayTasks.isEmpty()) "আজকের জন্য কোনো কাজ নেই।" else "আপনি ${todayTasks.size}টির মধ্যে ${completed}টি কাজ সম্পন্ন করেছেন।"); Text("অগ্রগতি: ${if (todayTasks.isEmpty()) 0 else completed * 100 / todayTasks.size}%"); Button(onClick = onTasks, modifier = Modifier.fillMaxWidth()) { Text("কাজগুলো দেখুন") } } } }
+        item { Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("আপনার লক্ষ্য", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface); Text("সক্রিয় লক্ষ্য: ${goals.count { it.status == "চলমান" }}টি"); OutlinedButton(onClick = onGoals, modifier = Modifier.fillMaxWidth()) { Text("লক্ষ্য ব্যবস্থাপনা") } } } }
+        item { Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("আজকের পরিকল্পনা", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold); Text("${todayPlans.size}টি নির্ধারিত বিষয়"); OutlinedButton(onClick = onPlanner, modifier = Modifier.fillMaxWidth()) { Text("পরিকল্পনা দেখুন") } } } }
     }
 }
 
@@ -146,30 +146,30 @@ private fun SummaryCard(label: String, value: String, modifier: Modifier = Modif
 @Composable
 private fun TasksContent(tasks: List<TaskEntity>, onAdd: () -> Unit, onToggle: (TaskEntity) -> Unit, onDelete: (TaskEntity) -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) { Text("আমার কাজ", color = Navy, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Button(onClick = onAdd) { Text("+ কাজ") } }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) { Text("আমার কাজ", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Button(onClick = onAdd) { Text("+ কাজ") } }
         Spacer(Modifier.height(10.dp))
-        if (tasks.isEmpty()) Text("কোনো কাজ নেই। + কাজ চাপ দিয়ে প্রথম কাজটি যোগ করুন।", color = Color.DarkGray)
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) { items(tasks, key = { it.id }) { task -> Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) { Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) { Checkbox(checked = task.isCompleted, onCheckedChange = { onToggle(task) }); Column(Modifier.weight(1f)) { Text(task.title, fontWeight = FontWeight.SemiBold, color = Navy); Text(if (task.isCompleted) "সম্পন্ন" else "${task.category} • ${task.priority}", style = MaterialTheme.typography.bodySmall, color = Color.DarkGray) }; TextButton(onClick = { onDelete(task) }) { Text("মুছুন") } } } } }
+        if (tasks.isEmpty()) Text("কোনো কাজ নেই। + কাজ চাপ দিয়ে প্রথম কাজটি যোগ করুন।", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) { items(tasks, key = { it.id }) { task -> Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) { Checkbox(checked = task.isCompleted, onCheckedChange = { onToggle(task) }); Column(Modifier.weight(1f)) { Text(task.title, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface); Text(if (task.isCompleted) "সম্পন্ন" else "${task.category} • ${task.priority}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; TextButton(onClick = { onDelete(task) }) { Text("মুছুন") } } } } }
     }
 }
 
 @Composable
 private fun GoalsContent(goals: List<GoalEntity>, onAdd: () -> Unit, onProgress: (GoalEntity) -> Unit, onDelete: (GoalEntity) -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) { Text("আমার লক্ষ্য", color = Navy, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Button(onClick = onAdd) { Text("+ লক্ষ্য") } }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) { Text("আমার লক্ষ্য", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Button(onClick = onAdd) { Text("+ লক্ষ্য") } }
         Spacer(Modifier.height(10.dp))
-        if (goals.isEmpty()) Text("এখনো কোনো লক্ষ্য যোগ করা হয়নি। একটি লক্ষ্য লিখে শুরু করুন।", color = Color.DarkGray)
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) { items(goals, key = { it.id }) { goal -> Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { Text(goal.title, color = Navy, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)); Text("${goal.progress}%") }; LinearProgressIndicator(progress = { goal.progress / 100f }, modifier = Modifier.fillMaxWidth()); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { onProgress(goal) }, enabled = goal.progress < 100) { Text("+১০%") }; TextButton(onClick = { onDelete(goal) }) { Text("মুছুন") } } } } } }
+        if (goals.isEmpty()) Text("এখনো কোনো লক্ষ্য যোগ করা হয়নি। একটি লক্ষ্য লিখে শুরু করুন।", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) { items(goals, key = { it.id }) { goal -> Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { Text(goal.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)); Text("${goal.progress}%") }; LinearProgressIndicator(progress = { goal.progress / 100f }, modifier = Modifier.fillMaxWidth()); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { onProgress(goal) }, enabled = goal.progress < 100) { Text("+১০%") }; TextButton(onClick = { onDelete(goal) }) { Text("মুছুন") } } } } } }
     }
 }
 
 @Composable
 private fun PlannerContent(items: List<PlannerEntity>, onAdd: () -> Unit, onToggle: (PlannerEntity) -> Unit, onDelete: (PlannerEntity) -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) { Text("পরিকল্পনা ও রিমাইন্ডার", color = Navy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Button(onClick = onAdd) { Text("+ যোগ") } }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) { Text("পরিকল্পনা ও রিমাইন্ডার", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Button(onClick = onAdd) { Text("+ যোগ") } }
         Spacer(Modifier.height(10.dp))
-        if (items.isEmpty()) Text("এখনো কোনো পরিকল্পনা নেই। সময় নির্ধারণ করে রিমাইন্ডার যোগ করুন।", color = Color.DarkGray)
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) { items(items, key = { it.id }) { item -> Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) { Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) { Checkbox(item.isCompleted, { onToggle(item) }); Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) { Text(item.title, color = Navy, fontWeight = FontWeight.SemiBold); Text(SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale("bn", "BD")).format(Date(item.startAt)), color = Color.DarkGray, style = MaterialTheme.typography.bodySmall); Text(if (item.isCompleted) "সম্পন্ন" else "রিমাইন্ডার: ${item.reminderMinutes ?: 0} মিনিট আগে", style = MaterialTheme.typography.bodySmall) }; TextButton(onClick = { onDelete(item) }) { Text("মুছুন") } } } } }
+        if (items.isEmpty()) Text("এখনো কোনো পরিকল্পনা নেই। সময় নির্ধারণ করে রিমাইন্ডার যোগ করুন।", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) { items(items, key = { it.id }) { item -> Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) { Checkbox(item.isCompleted, { onToggle(item) }); Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) { Text(item.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold); Text(SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale("bn", "BD")).format(Date(item.startAt)), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall); Text(if (item.isCompleted) "সম্পন্ন" else "রিমাইন্ডার: ${item.reminderMinutes ?: 0} মিনিট আগে", style = MaterialTheme.typography.bodySmall) }; TextButton(onClick = { onDelete(item) }) { Text("মুছুন") } } } } }
     }
 }
 
@@ -195,7 +195,7 @@ private fun AddPlannerDialog(activity: MainActivity, onDismiss: () -> Unit, onSa
                     TimePickerDialog(activity, { _, h, m -> c.set(Calendar.HOUR_OF_DAY,h); c.set(Calendar.MINUTE,m); c.set(Calendar.SECOND,0); startAt = c.timeInMillis }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), false).show()
                 }) { Text(timeText) }
             }
-            Text("রিমাইন্ডার কত আগে?", color = Navy)
+            Text("রিমাইন্ডার কত আগে?", color = MaterialTheme.colorScheme.onSurface)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf(0, 5, 10, 30, 60).forEach { min -> if (reminder == min) Button(onClick = { reminder = min }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (min == 0) "সময়মতো" else "${min}মি") } else OutlinedButton(onClick = { reminder = min }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (min == 0) "সময়মতো" else "${min}মি") } }
             }
