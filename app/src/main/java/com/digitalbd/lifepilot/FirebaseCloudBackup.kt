@@ -240,27 +240,51 @@ internal object FirebaseCloudBackup {
 
 internal object FirebaseCloudBackupScheduler {
     fun schedule(context: Context, uid: String) {
+        enqueuePeriodic(context, uid)
+        enqueueImmediate(context, uid, ExistingWorkPolicy.KEEP, 0)
+    }
+
+    /** Debounce frequent edits so the latest local state is backed up after a short idle period. */
+    fun scheduleSoon(context: Context, uid: String) {
+        enqueuePeriodic(context, uid)
+        enqueueImmediate(context, uid, ExistingWorkPolicy.REPLACE, 30)
+    }
+
+    private fun enqueuePeriodic(context: Context, uid: String) {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
-        val manager = WorkManager.getInstance(context)
-
-        val immediate = OneTimeWorkRequestBuilder<FirebaseCloudBackupWorker>()
-            .setInputData(workDataOf("uid" to uid))
-            .setConstraints(constraints)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-            .build()
-        manager.enqueueUniqueWork("lifepilot-cloud-backup-now-$uid", ExistingWorkPolicy.KEEP, immediate)
-
         val periodic = PeriodicWorkRequestBuilder<FirebaseCloudBackupWorker>(12, TimeUnit.HOURS)
             .setInputData(workDataOf("uid" to uid))
             .setConstraints(constraints)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
-        manager.enqueueUniquePeriodicWork(
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             "lifepilot-cloud-backup-periodic-$uid",
             ExistingPeriodicWorkPolicy.KEEP,
             periodic
+        )
+    }
+
+    private fun enqueueImmediate(
+        context: Context,
+        uid: String,
+        policy: ExistingWorkPolicy,
+        delaySeconds: Long
+    ) {
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+        val immediate = OneTimeWorkRequestBuilder<FirebaseCloudBackupWorker>()
+            .setInputData(workDataOf("uid" to uid))
+            .setConstraints(constraints)
+            .setInitialDelay(delaySeconds, TimeUnit.SECONDS)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "lifepilot-cloud-backup-now-$uid",
+            policy,
+            immediate
         )
     }
 }
