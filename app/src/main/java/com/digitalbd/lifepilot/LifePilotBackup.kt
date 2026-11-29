@@ -8,10 +8,10 @@ import android.net.Uri
 import androidx.room.withTransaction
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.IOException
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 
-/** Local, user-controlled JSON backup. No data leaves the device. */
+/** Shared JSON serialization and validated restore for local and cloud backups. */
 object LifePilotBackup {
     private val tables = listOf(
         "tasks", "goals", "planner_items", "habits", "habit_logs",
@@ -19,7 +19,7 @@ object LifePilotBackup {
         "routines", "routine_logs", "reminders", "daily_reviews", "app_settings"
     )
 
-    suspend fun export(context: Context, database: LifePilotDatabase, uri: Uri) {
+    suspend fun exportJson(database: LifePilotDatabase): String {
         val root = database.withTransaction {
             val backup = JSONObject()
                 .put("format", "LifePilotBackup")
@@ -50,15 +50,19 @@ object LifePilotBackup {
             backup.put("tables", data)
             backup
         }
+        return root.toString()
+    }
+
+    suspend fun export(context: Context, database: LifePilotDatabase, uri: Uri) {
+        val json = exportJson(database)
         val output = context.contentResolver.openOutputStream(uri)
             ?: throw IOException("ব্যাকআপ ফাইল তৈরি করা যায়নি")
-        output.bufferedWriter(Charsets.UTF_8).use { it.write(root.toString(2)) }
+        output.bufferedWriter(Charsets.UTF_8).use { it.write(JSONObject(json).toString(2)) }
     }
 
     suspend fun restore(context: Context, database: LifePilotDatabase, uri: Uri): Int {
         val input = context.contentResolver.openInputStream(uri)
             ?: throw IOException("নির্বাচিত ফাইলটি পড়া যাচ্ছে না")
-        // Bound imported data to avoid unbounded memory use from malformed/hostile files.
         val maxBackupBytes = 50L * 1024L * 1024L
         val bytes = ByteArrayOutputStream()
         input.use { stream ->
@@ -72,7 +76,14 @@ object LifePilotBackup {
                 bytes.write(buffer, 0, count)
             }
         }
-        val root = runCatching { JSONObject(bytes.toString(Charsets.UTF_8.name())) }
+        return restoreJson(database, bytes.toString(Charsets.UTF_8.name()))
+    }
+
+    suspend fun restoreJson(database: LifePilotDatabase, json: String): Int {
+        if (json.toByteArray(Charsets.UTF_8).size > 50L * 1024L * 1024L) {
+            throw IOException("ব্যাকআপ ফাইল ৫০ MB-এর বেশি")
+        }
+        val root = runCatching { JSONObject(json) }
             .getOrElse { throw IOException("ব্যাকআপ ফাইলটি সঠিক JSON নয়") }
         val backupVersion = root.optInt("version", -1)
         if (root.optString("format") != "LifePilotBackup" || backupVersion !in 1..2) {
@@ -80,7 +91,6 @@ object LifePilotBackup {
         }
         val data = root.optJSONObject("tables")
             ?: throw IOException("ব্যাকআপে প্রয়োজনীয় তথ্য নেই")
-        // Version 1 backups predate routine history. Restore them with an empty history table.
         if (backupVersion == 1 && data.optJSONArray("routine_logs") == null) {
             data.put("routine_logs", JSONArray())
         }
@@ -91,7 +101,6 @@ object LifePilotBackup {
         }
 
         // Validate every row and column before touching the current database.
-        // A malformed or incompatible file must never clear existing user data.
         val readableDb = database.openHelper.readableDatabase
         for (table in tables) {
             val allowed = mutableSetOf<String>()
