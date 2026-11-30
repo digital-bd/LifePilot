@@ -37,6 +37,8 @@ internal fun LearningCareerContent(repository: LifePilotRepository) {
     val bookmarks by repository.studyBookmarks.collectAsState(initial = emptyList())
     val progress by repository.lessonProgress.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    val noteSavedText = T("নোট সংরক্ষণ হয়েছে।", "Note saved.")
+    val noteDeletedText = T("নোট মুছে ফেলা হয়েছে।", "Note deleted.")
     var noteTitle by remember { mutableStateOf("") }
     var noteBody by remember { mutableStateOf("") }
     var editingId by remember { mutableStateOf<Long?>(null) }
@@ -112,7 +114,7 @@ internal fun LearningCareerContent(repository: LifePilotRepository) {
                                     if (id == null) repository.saveStudyNote(StudyNoteEntity(contentId = "personal:${System.currentTimeMillis()}", title = title, body = body))
                                     else repository.updateStudyNote(StudyNoteEntity(id = id, contentId = notes.firstOrNull { it.id == id }?.contentId ?: "personal", title = title, body = body))
                                     noteTitle = ""; noteBody = ""; editingId = null
-                                    message = T("নোট সংরক্ষণ হয়েছে।", "Note saved.")
+                                    message = noteSavedText
                                 }
                             }
                         ) { Text(T("সংরক্ষণ", "Save")) }
@@ -137,7 +139,7 @@ internal fun LearningCareerContent(repository: LifePilotRepository) {
                         TextButton(onClick = { editingId = note.id; noteTitle = note.title; noteBody = note.body; message = null }) {
                             Text(T("সম্পাদনা", "Edit"))
                         }
-                        TextButton(onClick = { scope.launch { repository.deleteStudyNote(note); message = T("নোট মুছে ফেলা হয়েছে।", "Note deleted.") } }) {
+                        TextButton(onClick = { scope.launch { repository.deleteStudyNote(note); message = noteDeletedText } }) {
                             Text(T("মুছুন", "Delete"))
                         }
                     }
