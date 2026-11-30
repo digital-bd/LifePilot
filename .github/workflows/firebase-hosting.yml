@@ -29,16 +29,20 @@ jobs:
           fi
 
       - name: Check Firebase deployment configuration
+        id: config
         env:
           FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
-          if [ -z "$FIREBASE_PROJECT_ID" ] || [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
-            echo "::error::Configure repository variable FIREBASE_PROJECT_ID and secret FIREBASE_SERVICE_ACCOUNT before deploying."
-            exit 1
+          if [ -n "$FIREBASE_PROJECT_ID" ] && [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Firebase deployment skipped: repository variable FIREBASE_PROJECT_ID and secret FIREBASE_SERVICE_ACCOUNT are not configured."
           fi
 
       - name: Deploy public library to Firebase Hosting
+        if: steps.config.outputs.ready == 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
