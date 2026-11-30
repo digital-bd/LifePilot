@@ -74,7 +74,7 @@ interface LifePilotDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun saveAppSettings(settings: AppSettingsEntity)
     @Query("SELECT * FROM app_settings WHERE id = 1") fun observeAppSettings(): Flow<AppSettingsEntity?>
 
-    @Query("""SELECT (SELECT COUNT(*) FROM tasks) + (SELECT COUNT(*) FROM goals) + (SELECT COUNT(*) FROM planner_items) + (SELECT COUNT(*) FROM habits) + (SELECT COUNT(*) FROM habit_logs) + (SELECT COUNT(*) FROM journal_entries) + (SELECT COUNT(*) FROM focus_sessions) + (SELECT COUNT(*) FROM milestones) + (SELECT COUNT(*) FROM routines) + (SELECT COUNT(*) FROM routine_logs) + (SELECT COUNT(*) FROM reminders) + (SELECT COUNT(*) FROM daily_reviews)""")
+    @Query("""SELECT (SELECT COUNT(*) FROM tasks) + (SELECT COUNT(*) FROM goals) + (SELECT COUNT(*) FROM planner_items) + (SELECT COUNT(*) FROM habits) + (SELECT COUNT(*) FROM habit_logs) + (SELECT COUNT(*) FROM journal_entries) + (SELECT COUNT(*) FROM focus_sessions) + (SELECT COUNT(*) FROM milestones) + (SELECT COUNT(*) FROM routines) + (SELECT COUNT(*) FROM routine_logs) + (SELECT COUNT(*) FROM reminders) + (SELECT COUNT(*) FROM daily_reviews) + (SELECT COUNT(*) FROM lesson_progress) + (SELECT COUNT(*) FROM study_bookmarks) + (SELECT COUNT(*) FROM study_notes) + (SELECT COUNT(*) FROM question_attempts)""")
     suspend fun countPersonalRecords(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun saveProfile(profile: ProfileEntity)
