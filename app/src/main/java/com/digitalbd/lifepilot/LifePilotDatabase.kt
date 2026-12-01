@@ -60,7 +60,7 @@ abstract class LifePilotDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_routine_logs_localDate ON routine_logs(localDate)")
             }
         }
-        private val MIGRATION_4_5 = object : Migration(4, 5) {
+        internal val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("""CREATE TABLE IF NOT EXISTS lesson_progress (lessonId TEXT NOT NULL PRIMARY KEY, courseId TEXT NOT NULL, completed INTEGER NOT NULL, lastPosition INTEGER NOT NULL, updatedAt INTEGER NOT NULL)""")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_lesson_progress_courseId ON lesson_progress(courseId)")
