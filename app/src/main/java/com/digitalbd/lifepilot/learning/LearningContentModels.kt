@@ -27,10 +27,11 @@ data class CareerQuestion(
     fun isWellFormed(): Boolean =
         id.isNotBlank() && topicId.isNotBlank() && stem.isNotBlank() &&
             options.size >= 2 && options.all(String::isNotBlank) &&
-            correctOptionIndex in options.indices && languageCode.isNotBlank() &&
-            difficulty in 1..5 &&
+            correctOptionIndex in options.indices && explanation.isNotBlank() &&
+            languageCode.isNotBlank() && difficulty in 1..5 &&
             (sourceType != QuestionSourceType.VERIFIED_PAST_QUESTION ||
-                (!sourceLabel.isNullOrBlank() && examYear != null))
+                (!examId.isNullOrBlank() && !sourceLabel.isNullOrBlank() &&
+                    examYear != null && examYear > 0))
 }
 
 data class QuestionAttempt(val questionId: String, /** Null means skipped. */ val selectedOptionIndex: Int?)
