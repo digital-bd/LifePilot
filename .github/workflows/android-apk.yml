@@ -1,11 +1,10 @@
-
 name: Build LifePilot APK
 
 on:
   pull_request:
-    branches: ["main"]
+    branches: ["main", "feature/life-management-complete"]
   push:
-    branches: ["main"]
+    branches: ["main", "feature/life-management-complete", "feature/learning-career-foundation"]
   workflow_dispatch:
 
 jobs:
@@ -21,6 +20,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      - name: Set up Node.js for Firestore rules tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Firestore rules test dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Test Firestore security rules in Emulator
+        run: npm run test:firestore-rules
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4

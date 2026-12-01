@@ -1,0 +1,51 @@
+name: Deploy LifePilot Public Library
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/learning-career-foundation
+    paths:
+      - "public/**"
+      - "firebase.json"
+      - ".github/workflows/firebase-hosting.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout reviewed content
+        uses: actions/checkout@v4
+
+      - name: Validate public asset directory
+        run: |
+          test -f public/index.html
+          if find public -type f -size +25M | grep -q .; then
+            echo "::error::A public asset exceeds the 25 MB repository review threshold."
+            exit 1
+          fi
+
+      - name: Check Firebase deployment configuration
+        id: config
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$FIREBASE_PROJECT_ID" ] && [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Firebase deployment skipped: repository variable FIREBASE_PROJECT_ID and secret FIREBASE_SERVICE_ACCOUNT are not configured."
+          fi
+
+      - name: Deploy public library to Firebase Hosting
+        if: steps.config.outputs.ready == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          channelId: live

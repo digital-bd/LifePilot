@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class AppSection { HOME, TASKS, GOALS, PLANNER, MORE }
+private enum class AppSection { HOME, TASKS, GOALS, PLANNER, LEARNING, MORE }
 
 @Composable
 private fun LifePilotApp(repository: LifePilotRepository, activity: MainActivity) {
@@ -110,8 +110,8 @@ private fun LifePilotApp(repository: LifePilotRepository, activity: MainActivity
         }
         Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             AppSection.entries.forEach { item ->
-                if (section == item) Button(onClick = { section = item }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 8.dp)) { Text(when(item){AppSection.HOME->T("আজ","Today");AppSection.TASKS->T("কাজ","Tasks");AppSection.GOALS->T("লক্ষ্য","Goals");AppSection.PLANNER->T("পরিকল্পনা","Planner");AppSection.MORE->T("আরও","More")}) }
-                else TextButton(onClick = { section = item }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 8.dp)) { Text(when(item){AppSection.HOME->T("আজ","Today");AppSection.TASKS->T("কাজ","Tasks");AppSection.GOALS->T("লক্ষ্য","Goals");AppSection.PLANNER->T("পরিকল্পনা","Planner");AppSection.MORE->T("আরও","More")}, color = MaterialTheme.colorScheme.onSurface) }
+                if (section == item) Button(onClick = { section = item }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 8.dp)) { Text(when(item){AppSection.HOME->T("আজ","Today");AppSection.TASKS->T("কাজ","Tasks");AppSection.GOALS->T("লক্ষ্য","Goals");AppSection.PLANNER->T("পরিকল্পনা","Planner");AppSection.LEARNING->T("শেখা","Learn");AppSection.MORE->T("আরও","More")}) }
+                else TextButton(onClick = { section = item }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 8.dp)) { Text(when(item){AppSection.HOME->T("আজ","Today");AppSection.TASKS->T("কাজ","Tasks");AppSection.GOALS->T("লক্ষ্য","Goals");AppSection.PLANNER->T("পরিকল্পনা","Planner");AppSection.LEARNING->T("শেখা","Learn");AppSection.MORE->T("আরও","More")}, color = MaterialTheme.colorScheme.onSurface) }
             }
         }
         when (section) {
@@ -119,6 +119,7 @@ private fun LifePilotApp(repository: LifePilotRepository, activity: MainActivity
             AppSection.TASKS -> TasksContent(tasks, { showTaskDialog = true }, { task -> scope.launch { repository.updateTask(task.copy(isCompleted = !task.isCompleted, completedAt = if (!task.isCompleted) System.currentTimeMillis() else null)) } }, { task -> scope.launch { repository.deleteTask(task) } })
             AppSection.GOALS -> GoalsContent(goals = goals, repository = repository, onAdd = { showGoalDialog = true }, onDelete = { goal -> scope.launch { repository.deleteGoal(goal) } })
             AppSection.PLANNER -> PlannerContent(planner, { showPlannerDialog = true }, { item -> scope.launch { val changed = item.copy(isCompleted = !item.isCompleted); repository.updatePlannerItem(changed); if (changed.isCompleted) PlannerReminderScheduler.cancel(activity, item.id) else if (item.reminderMinutes != null) PlannerReminderScheduler.schedule(activity, item.id, item.startAt - item.reminderMinutes * 60_000L) } }, { item -> scope.launch { repository.deletePlannerItem(item); PlannerReminderScheduler.cancel(activity, item.id) } })
+            AppSection.LEARNING -> LearningCareerContent(repository)
             AppSection.MORE -> LifeManagementHub(repository, activity)
         }
     }
