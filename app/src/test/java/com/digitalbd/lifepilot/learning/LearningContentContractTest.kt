@@ -19,6 +19,18 @@ class LearningContentContractTest {
         }
     }
 
+    @Test fun rejectsBlankCursor() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ContentPageRequest(cursor = "  ")
+        }
+    }
+
+    @Test fun rejectsBlankLanguage() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ContentPageRequest(languageCode = " ")
+        }
+    }
+
     @Test fun rejectsNegativeVersion() {
         assertThrows(IllegalArgumentException::class.java) {
             ContentPageRequest(updatedAfterVersion = -1)
@@ -33,6 +45,18 @@ class LearningContentContractTest {
     @Test fun rejectsMoreResultsWithoutCursor() {
         assertThrows(IllegalArgumentException::class.java) {
             ContentPage(items = emptyList<LearningCourse>(), nextCursor = null, contentVersion = 1, hasMore = true)
+        }
+    }
+
+    @Test fun rejectsBlankNextCursor() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ContentPage(items = emptyList<LearningCourse>(), nextCursor = " ", contentVersion = 1, hasMore = true)
+        }
+    }
+
+    @Test fun rejectsNegativeContentVersion() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ContentPage(items = emptyList<LearningCourse>(), nextCursor = null, contentVersion = -1, hasMore = false)
         }
     }
 }
