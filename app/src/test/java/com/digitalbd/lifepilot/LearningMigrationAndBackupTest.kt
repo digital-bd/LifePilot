@@ -117,11 +117,11 @@ class LearningMigrationAndBackupTest {
         try {
             val dao = upgraded.lifePilotDao()
             assertEquals("আগের সংরক্ষিত কাজ", dao.observeTasks().first().single().title)
-            assertEquals("আগের লক্ষ্য", dao.observeGoals().let { kotlinx.coroutines.flow.first(it) }.single().title)
-            assertTrue(dao.observeLessonProgress().let { kotlinx.coroutines.flow.first(it) }.isEmpty())
-            assertTrue(dao.observeStudyBookmarks().let { kotlinx.coroutines.flow.first(it) }.isEmpty())
-            assertTrue(dao.observeStudyNotes().let { kotlinx.coroutines.flow.first(it) }.isEmpty())
-            assertTrue(dao.observeQuestionAttempts().let { kotlinx.coroutines.flow.first(it) }.isEmpty())
+            assertEquals("আগের লক্ষ্য", dao.observeGoals().first().single().title)
+            assertTrue(dao.observeLessonProgress().first().isEmpty())
+            assertTrue(dao.observeStudyBookmarks().first().isEmpty())
+            assertTrue(dao.observeStudyNotes().first().isEmpty())
+            assertTrue(dao.observeQuestionAttempts().first().isEmpty())
         } finally {
             upgraded.close()
             context.deleteDatabase(name)
@@ -151,11 +151,11 @@ class LearningMigrationAndBackupTest {
         }
         val restored = LifePilotBackup.restoreJson(database, backup)
         assertEquals(5, restored)
-        assertEquals("পুরোনো কাজ", dao.observeTasks().let { kotlinx.coroutines.flow.first(it) }.single().title)
+        assertEquals("পুরোনো কাজ", dao.observeTasks().first().single().title)
         assertEquals(240, dao.getLessonProgress("lesson-1")?.lastPosition)
-        assertEquals("বাংলা পাঠ", dao.observeStudyBookmarks().let { kotlinx.coroutines.flow.first(it) }.single().title)
-        assertEquals("গুরুত্বপূর্ণ", dao.observeStudyNotes().let { kotlinx.coroutines.flow.first(it) }.single().body)
-        assertEquals(true, dao.observeAttemptsForQuestion("question-1").let { kotlinx.coroutines.flow.first(it) }.single().isCorrect)
+        assertEquals("বাংলা পাঠ", dao.observeStudyBookmarks().first().single().title)
+        assertEquals("গুরুত্বপূর্ণ", dao.observeStudyNotes().first().single().body)
+        assertEquals(true, dao.observeAttemptsForQuestion("question-1").first().single().isCorrect)
     }
 
     @Test
