@@ -7,6 +7,7 @@ enum class QuestionSourceType { VERIFIED_PAST_QUESTION, EDITORIAL_PRACTICE, AI_G
 
 data class LearningCourse(val id: String, val title: String, val level: LearningLevel, val subject: String, val languageCode: String, val version: Int)
 data class LearningLesson(val id: String, val courseId: String, val title: String, val contentReference: String, val order: Int, val languageCode: String, val version: Int)
+data class LearningTopic(val id: String, val subjectId: String, val parentTopicId: String?, val title: String, val order: Int, val languageCode: String, val version: Int)
 data class CareerExam(val id: String, val name: String, val category: String, val gradeRange: String? = null, val syllabusVersion: String? = null)
 
 data class CareerQuestion(
