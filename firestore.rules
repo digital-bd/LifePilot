@@ -2,7 +2,20 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId && request.auth.token.email_verified == true;
+      return request.auth != null
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isPublished(data) {
+      return data.keys().hasAll(['publicationStatus'])
+        && data.publicationStatus == 'PUBLISHED';
+    }
+
+    function isPublishedQuestion(data) {
+      return isPublished(data)
+        && data.keys().hasAll(['reviewStatus'])
+        && data.reviewStatus == 'PUBLISHED';
     }
 
     // Each account can access only its own profile and future per-user sync data.
@@ -15,7 +28,38 @@ service cloud.firestore {
       }
     }
 
-    // Deny access to all other paths unless an explicit rule is added later.
+    // Public catalogue: only explicitly published records are readable.
+    // All canonical content writes remain server/editor-workflow only.
+    match /courses/{contentId} {
+      allow get, list: if isPublished(resource.data);
+      allow create, update, delete: if false;
+    }
+    match /lessons/{contentId} {
+      allow get, list: if isPublished(resource.data);
+      allow create, update, delete: if false;
+    }
+    match /exams/{contentId} {
+      allow get, list: if isPublished(resource.data);
+      allow create, update, delete: if false;
+    }
+    match /subjects/{contentId} {
+      allow get, list: if isPublished(resource.data);
+      allow create, update, delete: if false;
+    }
+    match /topics/{contentId} {
+      allow get, list: if isPublished(resource.data);
+      allow create, update, delete: if false;
+    }
+    match /content_assets/{contentId} {
+      allow get, list: if isPublished(resource.data);
+      allow create, update, delete: if false;
+    }
+    match /questions/{contentId} {
+      allow get, list: if isPublishedQuestion(resource.data);
+      allow create, update, delete: if false;
+    }
+
+    // Default deny for every path not explicitly allowed above.
     match /{document=**} {
       allow read, write: if false;
     }
