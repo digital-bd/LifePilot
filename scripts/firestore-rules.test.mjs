@@ -22,8 +22,11 @@ const indexFields = new Map(indexConfig.indexes.map(index => [
   index.collectionGroup,
   index.fields.map(field => field.fieldPath)
 ]));
-for (const collectionName of ["courses", "exams", "subjects", "topics", "content_assets"]) {
+for (const collectionName of ["courses", "exams"]) {
   assert.deepEqual(indexFields.get(collectionName), ["publicationStatus", "languageCode", "version"]);
+}
+for (const collectionName of ["subjects", "topics", "content_assets"]) {
+  assert.deepEqual(indexFields.get(collectionName), ["publicationStatus", "version"]);
 }
 assert.deepEqual(indexFields.get("lessons"), ["publicationStatus", "languageCode", "courseId", "version"]);
 assert.deepEqual(indexFields.get("questions"), ["publicationStatus", "reviewStatus", "languageCode", "topicId", "version"]);
