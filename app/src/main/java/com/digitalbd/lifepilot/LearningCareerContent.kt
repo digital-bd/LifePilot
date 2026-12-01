@@ -165,6 +165,9 @@ private fun OnlineCatalogueSection(dataSource: FirestoreLearningContentDataSourc
     var questionError by remember { mutableStateOf<String?>(null) }
     var selectedCourseId by remember { mutableStateOf<String?>(null) }
     var selectedTopicId by remember { mutableStateOf<String?>(null) }
+    // Request generations prevent stale network responses replacing a newer selection.
+    var lessonRequestId by remember { mutableStateOf(0) }
+    var questionRequestId by remember { mutableStateOf(0) }
 
     fun loadCourses(reset: Boolean = false) {
         if (courseLoading) return
@@ -203,27 +206,44 @@ private fun OnlineCatalogueSection(dataSource: FirestoreLearningContentDataSourc
         }
     }
     fun loadLessons(courseId: String, reset: Boolean = true) {
-        if (lessonLoading) return
-        lessonLoading = true; lessonError = null
+        if (lessonLoading && !reset) return
+        val requestId = lessonRequestId + 1
+        lessonRequestId = requestId
+        lessonLoading = true
+        lessonError = null
         scope.launch {
             try {
                 val previous = if (reset) null else lessons
                 val page = dataSource.getLessons(courseId, ContentPageRequest(cursor = previous?.nextCursor))
-                lessons = if (previous == null) page else previous.copy(items = previous.items + page.items, nextCursor = page.nextCursor, contentVersion = maxOf(previous.contentVersion, page.contentVersion), hasMore = page.hasMore)
-            } catch (error: Exception) { lessonError = error.message ?: "Unable to load lessons." }
-            finally { lessonLoading = false }
+                if (requestId == lessonRequestId && selectedCourseId == courseId) {
+                    lessons = if (previous == null) page else previous.copy(items = previous.items + page.items, nextCursor = page.nextCursor, contentVersion = maxOf(previous.contentVersion, page.contentVersion), hasMore = page.hasMore)
+                }
+            } catch (error: Exception) {
+                if (requestId == lessonRequestId) lessonError = error.message ?: "Unable to load lessons."
+            } finally {
+                if (requestId == lessonRequestId) lessonLoading = false
+            }
         }
     }
     fun loadQuestions(reset: Boolean = true) {
-        if (questionLoading || selectedTopicId.isNullOrBlank()) return
-        questionLoading = true; questionError = null
+        val topicId = selectedTopicId?.takeIf(String::isNotBlank) ?: return
+        if (questionLoading && !reset) return
+        val requestId = questionRequestId + 1
+        questionRequestId = requestId
+        questionLoading = true
+        questionError = null
         scope.launch {
             try {
                 val previous = if (reset) null else questions
-                val page = dataSource.getQuestions(selectedTopicId!!, ContentPageRequest(cursor = previous?.nextCursor))
-                questions = if (previous == null) page else previous.copy(items = previous.items + page.items, nextCursor = page.nextCursor, contentVersion = maxOf(previous.contentVersion, page.contentVersion), hasMore = page.hasMore)
-            } catch (error: Exception) { questionError = error.message ?: "Unable to load questions." }
-            finally { questionLoading = false }
+                val page = dataSource.getQuestions(topicId, ContentPageRequest(cursor = previous?.nextCursor))
+                if (requestId == questionRequestId && selectedTopicId == topicId) {
+                    questions = if (previous == null) page else previous.copy(items = previous.items + page.items, nextCursor = page.nextCursor, contentVersion = maxOf(previous.contentVersion, page.contentVersion), hasMore = page.hasMore)
+                }
+            } catch (error: Exception) {
+                if (requestId == questionRequestId) questionError = error.message ?: "Unable to load questions."
+            } finally {
+                if (requestId == questionRequestId) questionLoading = false
+            }
         }
     }
     LaunchedEffect(Unit) { loadCourses(); loadExams(); loadTopics() }
@@ -244,7 +264,7 @@ private fun OnlineCatalogueSection(dataSource: FirestoreLearningContentDataSourc
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(course.title, fontWeight = FontWeight.SemiBold)
                     Text("\${course.subject} · \${course.level}", style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = { selectedCourseId = course.id; lessons = null; loadLessons(course.id) }) { Text(T("অধ্যায় দেখুন", "View lessons")) }
+                    OutlinedButton(onClick = { selectedCourseId = course.id; lessons = null; lessonError = null; loadLessons(course.id, reset = true) }) { Text(T("অধ্যায় দেখুন", "View lessons")) }
                 }
             }
         }
@@ -291,7 +311,7 @@ private fun OnlineCatalogueSection(dataSource: FirestoreLearningContentDataSourc
                 if (selectedTopicId == topic.id) {
                     Text(T("নির্বাচিত", "Selected"), color = MaterialTheme.colorScheme.primary)
                 } else {
-                    TextButton(onClick = { selectedTopicId = topic.id; questions = null; questionError = null }) {
+                    TextButton(onClick = { selectedTopicId = topic.id; questionRequestId += 1; questionLoading = false; questions = null; questionError = null }) {
                         Text(T("নির্বাচন", "Select"))
                     }
                 }
