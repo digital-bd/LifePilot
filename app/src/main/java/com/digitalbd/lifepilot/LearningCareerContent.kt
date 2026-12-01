@@ -150,18 +150,21 @@ private fun OnlineCatalogueSection(dataSource: FirestoreLearningContentDataSourc
     val scope = rememberCoroutineScope()
     var courses by remember { mutableStateOf<ContentPage<LearningCourse>?>(null) }
     var exams by remember { mutableStateOf<ContentPage<CareerExam>?>(null) }
+    var topics by remember { mutableStateOf<ContentPage<com.digitalbd.lifepilot.learning.LearningTopic>?>(null) }
     var lessons by remember { mutableStateOf<ContentPage<LearningLesson>?>(null) }
     var questions by remember { mutableStateOf<ContentPage<CareerQuestion>?>(null) }
     var courseLoading by remember { mutableStateOf(false) }
     var examLoading by remember { mutableStateOf(false) }
+    var topicLoading by remember { mutableStateOf(false) }
     var lessonLoading by remember { mutableStateOf(false) }
     var questionLoading by remember { mutableStateOf(false) }
     var courseError by remember { mutableStateOf<String?>(null) }
     var examError by remember { mutableStateOf<String?>(null) }
+    var topicError by remember { mutableStateOf<String?>(null) }
     var lessonError by remember { mutableStateOf<String?>(null) }
     var questionError by remember { mutableStateOf<String?>(null) }
     var selectedCourseId by remember { mutableStateOf<String?>(null) }
-    var topicId by remember { mutableStateOf("") }
+    var selectedTopicId by remember { mutableStateOf<String?>(null) }
 
     fun loadCourses(reset: Boolean = false) {
         if (courseLoading) return
@@ -173,6 +176,18 @@ private fun OnlineCatalogueSection(dataSource: FirestoreLearningContentDataSourc
                 courses = if (previous == null) page else previous.copy(items = previous.items + page.items, nextCursor = page.nextCursor, contentVersion = maxOf(previous.contentVersion, page.contentVersion), hasMore = page.hasMore)
             } catch (error: Exception) { courseError = error.message ?: "Unable to load courses." }
             finally { courseLoading = false }
+        }
+    }
+    fun loadTopics(reset: Boolean = false) {
+        if (topicLoading) return
+        topicLoading = true; topicError = null
+        scope.launch {
+            try {
+                val previous = if (reset) null else topics
+                val page = dataSource.getTopics(ContentPageRequest(cursor = previous?.nextCursor))
+                topics = if (previous == null) page else previous.copy(items = previous.items + page.items, nextCursor = page.nextCursor, contentVersion = maxOf(previous.contentVersion, page.contentVersion), hasMore = page.hasMore)
+            } catch (error: Exception) { topicError = error.message ?: "Unable to load topics." }
+            finally { topicLoading = false }
         }
     }
     fun loadExams(reset: Boolean = false) {
@@ -200,18 +215,18 @@ private fun OnlineCatalogueSection(dataSource: FirestoreLearningContentDataSourc
         }
     }
     fun loadQuestions(reset: Boolean = true) {
-        if (questionLoading || topicId.isBlank()) return
+        if (questionLoading || selectedTopicId.isNullOrBlank()) return
         questionLoading = true; questionError = null
         scope.launch {
             try {
                 val previous = if (reset) null else questions
-                val page = dataSource.getQuestions(topicId.trim(), ContentPageRequest(cursor = previous?.nextCursor))
+                val page = dataSource.getQuestions(selectedTopicId!!, ContentPageRequest(cursor = previous?.nextCursor))
                 questions = if (previous == null) page else previous.copy(items = previous.items + page.items, nextCursor = page.nextCursor, contentVersion = maxOf(previous.contentVersion, page.contentVersion), hasMore = page.hasMore)
             } catch (error: Exception) { questionError = error.message ?: "Unable to load questions." }
             finally { questionLoading = false }
         }
     }
-    LaunchedEffect(Unit) { loadCourses(); loadExams() }
+    LaunchedEffect(Unit) { loadCourses(); loadExams(); loadTopics() }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Learning Center", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
@@ -262,8 +277,28 @@ private fun OnlineCatalogueSection(dataSource: FirestoreLearningContentDataSourc
         if (exams?.hasMore == true) OutlinedButton(onClick = { loadExams() }, enabled = !examLoading) { Text(T("আরও পরীক্ষা", "More exams")) }
 
         Text(T("প্রশ্ন অনুশীলন", "Question practice"), fontWeight = FontWeight.Medium)
-        OutlinedTextField(value = topicId, onValueChange = { topicId = it; questions = null; questionError = null }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Topic ID") })
-        Button(onClick = { questions = null; loadQuestions() }, enabled = topicId.isNotBlank() && !questionLoading) { Text(if (questionLoading) T("প্রশ্ন লোড হচ্ছে…", "Loading questions…") else T("প্রশ্ন লোড করুন", "Load questions")) }
+        when {
+            topicLoading && topics == null -> Text(T("বিষয়/টপিক লোড হচ্ছে…", "Loading subjects and topics…"))
+            topicError != null -> Column {
+                Text(T("টপিক লোড করা যায়নি: ", "Could not load topics: ") + topicError!!, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { loadTopics(reset = true) }) { Text(T("আবার চেষ্টা করুন", "Retry")) }
+            }
+            topics?.items.isNullOrEmpty() -> Text(T("এখনো কোনো প্রকাশিত টপিক নেই।", "No published topics are available yet."))
+        }
+        topics?.items?.forEach { topic ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(topic.title, modifier = Modifier.weight(1f))
+                if (selectedTopicId == topic.id) {
+                    Text(T("নির্বাচিত", "Selected"), color = MaterialTheme.colorScheme.primary)
+                } else {
+                    TextButton(onClick = { selectedTopicId = topic.id; questions = null; questionError = null }) {
+                        Text(T("নির্বাচন", "Select"))
+                    }
+                }
+            }
+        }
+        if (topics?.hasMore == true) OutlinedButton(onClick = { loadTopics() }, enabled = !topicLoading) { Text(T("আরও টপিক", "More topics")) }
+        Button(onClick = { questions = null; loadQuestions() }, enabled = selectedTopicId != null && !questionLoading) { Text(if (questionLoading) T("প্রশ্ন লোড হচ্ছে…", "Loading questions…") else T("প্রশ্ন লোড করুন", "Load questions")) }
         when {
             questionError != null -> Column {
                 Text(T("প্রশ্ন লোড করা যায়নি: ", "Could not load questions: ") + questionError!!, color = MaterialTheme.colorScheme.error)
