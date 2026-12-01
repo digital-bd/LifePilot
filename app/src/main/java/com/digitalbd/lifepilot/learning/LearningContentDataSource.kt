@@ -43,5 +43,6 @@ interface LearningContentDataSource {
     suspend fun getCourses(request: ContentPageRequest): ContentPage<LearningCourse>
     suspend fun getLessons(courseId: String, request: ContentPageRequest): ContentPage<LearningLesson>
     suspend fun getExams(request: ContentPageRequest): ContentPage<CareerExam>
+    suspend fun getTopics(request: ContentPageRequest): ContentPage<LearningTopic>
     suspend fun getQuestions(topicId: String, request: ContentPageRequest): ContentPage<CareerQuestion>
 }
