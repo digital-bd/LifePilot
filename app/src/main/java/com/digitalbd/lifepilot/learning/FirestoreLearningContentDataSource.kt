@@ -137,7 +137,7 @@ class FirestoreLearningContentDataSource(
             ?: error("Required field '$field' is missing: $id")
 
     private fun com.google.firebase.firestore.DocumentSnapshot.requiredInt(field: String): Int =
-        getLong(field)?.takeIf { it in Int.MIN_VALUE..Int.MAX_VALUE }?.toInt()
+        getLong(field)?.takeIf { it >= Int.MIN_VALUE.toLong() && it <= Int.MAX_VALUE.toLong() }?.toInt()
             ?: error("Required integer field '$field' is missing: $id")
 }
 
