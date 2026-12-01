@@ -1,6 +1,7 @@
 package com.digitalbd.lifepilot
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
@@ -83,6 +84,46 @@ class LearningMigrationAndBackupTest {
             }
         } finally {
             helper.close()
+        }
+    }
+
+    @Test
+    fun roomVersionFourDatabaseUpgradesToFiveWithoutLosingLifeManagementData() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "lifepilot-migration-v4-test.db"
+        context.deleteDatabase(name)
+
+        val oldDatabase = Room.databaseBuilder(
+            context, LifePilotDatabase::class.java, name
+        ).build()
+        oldDatabase.lifePilotDao().insertTask(TaskEntity(title = "আগের সংরক্ষিত কাজ"))
+        oldDatabase.lifePilotDao().insertGoal(GoalEntity(title = "আগের লক্ষ্য"))
+        oldDatabase.close()
+
+        val path = context.getDatabasePath(name).absolutePath
+        val raw = SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE)
+        try {
+            listOf("lesson_progress", "study_bookmarks", "study_notes", "question_attempts")
+                .forEach { raw.execSQL("DROP TABLE IF EXISTS `$it`") }
+            raw.execSQL("PRAGMA user_version = 4")
+        } finally {
+            raw.close()
+        }
+
+        val upgraded = Room.databaseBuilder(
+            context, LifePilotDatabase::class.java, name
+        ).addMigrations(LifePilotDatabase.MIGRATION_4_5).build()
+        try {
+            val dao = upgraded.lifePilotDao()
+            assertEquals("আগের সংরক্ষিত কাজ", dao.observeTasks().let { kotlinx.coroutines.flow.first(it) }.single().title)
+            assertEquals("আগের লক্ষ্য", dao.observeGoals().let { kotlinx.coroutines.flow.first(it) }.single().title)
+            assertTrue(dao.observeLessonProgress().let { kotlinx.coroutines.flow.first(it) }.isEmpty())
+            assertTrue(dao.observeStudyBookmarks().let { kotlinx.coroutines.flow.first(it) }.isEmpty())
+            assertTrue(dao.observeStudyNotes().let { kotlinx.coroutines.flow.first(it) }.isEmpty())
+            assertTrue(dao.observeQuestionAttempts().let { kotlinx.coroutines.flow.first(it) }.isEmpty())
+        } finally {
+            upgraded.close()
+            context.deleteDatabase(name)
         }
     }
 
