@@ -9,6 +9,10 @@
           "order": "ASCENDING"
         },
         {
+          "fieldPath": "languageCode",
+          "order": "ASCENDING"
+        },
+        {
           "fieldPath": "version",
           "order": "ASCENDING"
         }
@@ -23,6 +27,14 @@
           "order": "ASCENDING"
         },
         {
+          "fieldPath": "languageCode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "courseId",
+          "order": "ASCENDING"
+        },
+        {
           "fieldPath": "version",
           "order": "ASCENDING"
         }
@@ -34,6 +46,10 @@
       "fields": [
         {
           "fieldPath": "publicationStatus",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "languageCode",
           "order": "ASCENDING"
         },
         {
@@ -94,6 +110,14 @@
         },
         {
           "fieldPath": "reviewStatus",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "languageCode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "topicId",
           "order": "ASCENDING"
         },
         {
