@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.digitalbd.lifepilot.learning.StudyNoteEntity
+import com.digitalbd.lifepilot.learning.ContentPage
+import com.digitalbd.lifepilot.learning.ContentPageRequest
+import com.digitalbd.lifepilot.learning.CareerExam
+import com.digitalbd.lifepilot.learning.CareerQuestion
+import com.digitalbd.lifepilot.learning.FirestoreLearningContentDataSource
+import com.digitalbd.lifepilot.learning.LearningCourse
+import com.digitalbd.lifepilot.learning.LearningLesson
 import kotlinx.coroutines.launch
 
 @Composable
@@ -37,6 +45,7 @@ internal fun LearningCareerContent(repository: LifePilotRepository) {
     val bookmarks by repository.studyBookmarks.collectAsState(initial = emptyList())
     val progress by repository.lessonProgress.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    val catalogue = remember { FirestoreLearningContentDataSource() }
     val noteSavedText = T("নোট সংরক্ষণ হয়েছে।", "Note saved.")
     val noteDeletedText = T("নোট মুছে ফেলা হয়েছে।", "Note deleted.")
     var noteTitle by remember { mutableStateOf("") }
@@ -62,32 +71,7 @@ internal fun LearningCareerContent(repository: LifePilotRepository) {
                 SummaryTile(T("নিজের নোট", "My notes"), notes.size.toString(), Modifier.weight(1f))
             }
         }
-        item {
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(T("Learning Center", "Learning Center"), fontWeight = FontWeight.SemiBold)
-                    Text(T("অনলাইন কোর্স ও অধ্যায়ের তালিকা সংযোগের প্রস্তুতি চলছে। কনটেন্ট সার্ভার যুক্ত না হওয়া পর্যন্ত এখানে কোনো নমুনা প্রশ্ন বা ভুয়া কোর্স দেখানো হবে না।",
-                        "The online course and lesson catalogue is being prepared. No sample questions or fake courses are shown before the content service is connected."),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(T("পাঠের ধরন: প্রাথমিক • একাডেমিক • পরীক্ষাভিত্তিক",
-                        "Study modes: Beginner • Academic • Exam Preparation"),
-                        style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-        item {
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(T("Career & Job Preparation", "Career & Job Preparation"), fontWeight = FontWeight.SemiBold)
-                    Text(T("BCS, ব্যাংক, প্রাথমিক শিক্ষক, NTRCA এবং ১০ম–২০তম গ্রেডের চাকরির সিলেবাস ও যাচাইকৃত প্রশ্নব্যাংক যুক্ত করার পর্ব পরবর্তী।",
-                        "Exam catalogues and verified question banks for BCS, banks, primary teaching, NTRCA and grades 10–20 will be connected in the next stage."),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(T("প্রশ্নের উৎস আলাদা করে দেখানো হবে—বিগত পরীক্ষার প্রশ্ন, সম্পাদিত অনুশীলনী ও AI-তৈরি প্রশ্ন।",
-                        "Question provenance will be explicit: verified past papers, editorial practice and AI-generated items."),
-                        style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
+        item { OnlineCatalogueSection(catalogue) }
         item {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -157,5 +141,145 @@ private fun SummaryTile(label: String, value: String, modifier: Modifier = Modif
             Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(label, style = MaterialTheme.typography.labelSmall)
         }
+    }
+}
+
+
+@Composable
+private fun OnlineCatalogueSection(dataSource: FirestoreLearningContentDataSource) {
+    val scope = rememberCoroutineScope()
+    var courses by remember { mutableStateOf<ContentPage<LearningCourse>?>(null) }
+    var exams by remember { mutableStateOf<ContentPage<CareerExam>?>(null) }
+    var lessons by remember { mutableStateOf<ContentPage<LearningLesson>?>(null) }
+    var questions by remember { mutableStateOf<ContentPage<CareerQuestion>?>(null) }
+    var courseLoading by remember { mutableStateOf(false) }
+    var examLoading by remember { mutableStateOf(false) }
+    var lessonLoading by remember { mutableStateOf(false) }
+    var questionLoading by remember { mutableStateOf(false) }
+    var courseError by remember { mutableStateOf<String?>(null) }
+    var examError by remember { mutableStateOf<String?>(null) }
+    var lessonError by remember { mutableStateOf<String?>(null) }
+    var questionError by remember { mutableStateOf<String?>(null) }
+    var selectedCourseId by remember { mutableStateOf<String?>(null) }
+    var topicId by remember { mutableStateOf("") }
+
+    fun loadCourses(reset: Boolean = false) {
+        if (courseLoading) return
+        courseLoading = true; courseError = null
+        scope.launch {
+            try {
+                val previous = if (reset) null else courses
+                val page = dataSource.getCourses(ContentPageRequest(cursor = previous?.nextCursor))
+                courses = if (previous == null) page else previous.copy(items = previous.items + page.items, nextCursor = page.nextCursor, contentVersion = maxOf(previous.contentVersion, page.contentVersion), hasMore = page.hasMore)
+            } catch (error: Exception) { courseError = error.message ?: "Unable to load courses." }
+            finally { courseLoading = false }
+        }
+    }
+    fun loadExams(reset: Boolean = false) {
+        if (examLoading) return
+        examLoading = true; examError = null
+        scope.launch {
+            try {
+                val previous = if (reset) null else exams
+                val page = dataSource.getExams(ContentPageRequest(cursor = previous?.nextCursor))
+                exams = if (previous == null) page else previous.copy(items = previous.items + page.items, nextCursor = page.nextCursor, contentVersion = maxOf(previous.contentVersion, page.contentVersion), hasMore = page.hasMore)
+            } catch (error: Exception) { examError = error.message ?: "Unable to load exams." }
+            finally { examLoading = false }
+        }
+    }
+    fun loadLessons(courseId: String, reset: Boolean = true) {
+        if (lessonLoading) return
+        lessonLoading = true; lessonError = null
+        scope.launch {
+            try {
+                val previous = if (reset) null else lessons
+                val page = dataSource.getLessons(courseId, ContentPageRequest(cursor = previous?.nextCursor))
+                lessons = if (previous == null) page else previous.copy(items = previous.items + page.items, nextCursor = page.nextCursor, contentVersion = maxOf(previous.contentVersion, page.contentVersion), hasMore = page.hasMore)
+            } catch (error: Exception) { lessonError = error.message ?: "Unable to load lessons." }
+            finally { lessonLoading = false }
+        }
+    }
+    fun loadQuestions(reset: Boolean = true) {
+        if (questionLoading || topicId.isBlank()) return
+        questionLoading = true; questionError = null
+        scope.launch {
+            try {
+                val previous = if (reset) null else questions
+                val page = dataSource.getQuestions(topicId.trim(), ContentPageRequest(cursor = previous?.nextCursor))
+                questions = if (previous == null) page else previous.copy(items = previous.items + page.items, nextCursor = page.nextCursor, contentVersion = maxOf(previous.contentVersion, page.contentVersion), hasMore = page.hasMore)
+            } catch (error: Exception) { questionError = error.message ?: "Unable to load questions." }
+            finally { questionLoading = false }
+        }
+    }
+    LaunchedEffect(Unit) { loadCourses(); loadExams() }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Learning Center", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+        Text(T("প্রকাশিত অনলাইন কোর্স", "Published online courses"), fontWeight = FontWeight.Medium)
+        when {
+            courseLoading && courses == null -> Text(T("কোর্স লোড হচ্ছে…", "Loading courses…"))
+            courseError != null -> Column {
+                Text(T("কোর্স লোড করা যায়নি: ", "Could not load courses: ") + courseError!!, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { loadCourses(reset = true) }) { Text(T("আবার চেষ্টা করুন", "Retry")) }
+            }
+            courses?.items.isNullOrEmpty() -> Text(T("এখনো কোনো প্রকাশিত কোর্স নেই।", "No published courses are available yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        courses?.items?.forEach { course ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(course.title, fontWeight = FontWeight.SemiBold)
+                    Text("\${course.subject} · \${course.level}", style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = { selectedCourseId = course.id; lessons = null; loadLessons(course.id) }) { Text(T("অধ্যায় দেখুন", "View lessons")) }
+                }
+            }
+        }
+        if (courses?.hasMore == true) OutlinedButton(onClick = { loadCourses() }, enabled = !courseLoading) { Text(T("আরও কোর্স", "More courses")) }
+
+        selectedCourseId?.let { courseId ->
+            Text(T("কোর্সের অধ্যায়", "Course lessons"), fontWeight = FontWeight.Medium)
+            when {
+                lessonLoading && lessons == null -> Text(T("অধ্যায় লোড হচ্ছে…", "Loading lessons…"))
+                lessonError != null -> Column {
+                    Text(T("অধ্যায় লোড করা যায়নি: ", "Could not load lessons: ") + lessonError!!, color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = { loadLessons(courseId) }) { Text(T("আবার চেষ্টা করুন", "Retry")) }
+                }
+                lessons?.items.isNullOrEmpty() -> Text(T("এই কোর্সে এখনো প্রকাশিত অধ্যায় নেই।", "No published lessons for this course yet."))
+            }
+            lessons?.items?.forEach { lesson -> Text("\${lesson.order}. \${lesson.title}") }
+            if (lessons?.hasMore == true) OutlinedButton(onClick = { loadLessons(courseId, reset = false) }, enabled = !lessonLoading) { Text(T("আরও অধ্যায়", "More lessons")) }
+        }
+
+        Text(T("ক্যারিয়ার ও চাকরির পরীক্ষা", "Career and job exams"), fontWeight = FontWeight.Medium)
+        when {
+            examLoading && exams == null -> Text(T("পরীক্ষার তালিকা লোড হচ্ছে…", "Loading exam catalogue…"))
+            examError != null -> Column {
+                Text(T("পরীক্ষার তালিকা লোড করা যায়নি: ", "Could not load exams: ") + examError!!, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { loadExams(reset = true) }) { Text(T("আবার চেষ্টা করুন", "Retry")) }
+            }
+            exams?.items.isNullOrEmpty() -> Text(T("এখনো কোনো প্রকাশিত পরীক্ষার তালিকা নেই।", "No published exams are available yet."))
+        }
+        exams?.items?.forEach { exam -> Text("\${exam.name} · \${exam.category}") }
+        if (exams?.hasMore == true) OutlinedButton(onClick = { loadExams() }, enabled = !examLoading) { Text(T("আরও পরীক্ষা", "More exams")) }
+
+        Text(T("প্রশ্ন অনুশীলন", "Question practice"), fontWeight = FontWeight.Medium)
+        OutlinedTextField(value = topicId, onValueChange = { topicId = it; questions = null; questionError = null }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Topic ID") })
+        Button(onClick = { questions = null; loadQuestions() }, enabled = topicId.isNotBlank() && !questionLoading) { Text(if (questionLoading) T("প্রশ্ন লোড হচ্ছে…", "Loading questions…") else T("প্রশ্ন লোড করুন", "Load questions")) }
+        when {
+            questionError != null -> Column {
+                Text(T("প্রশ্ন লোড করা যায়নি: ", "Could not load questions: ") + questionError!!, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { loadQuestions() }) { Text(T("আবার চেষ্টা করুন", "Retry")) }
+            }
+            questions != null && questions!!.items.isEmpty() -> Text(T("এই টপিকে কোনো প্রকাশিত প্রশ্ন নেই।", "No published questions for this topic."))
+        }
+        questions?.items?.forEachIndexed { index, question ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("\${index + 1}. \${question.stem}", fontWeight = FontWeight.Medium)
+                    question.options.forEachIndexed { optionIndex, option -> Text("\${optionIndex + 1}. $option") }
+                    Text(T("উৎস: ", "Source: ") + (question.sourceLabel ?: question.sourceType.name), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        if (questions?.hasMore == true) OutlinedButton(onClick = { loadQuestions(reset = false) }, enabled = !questionLoading) { Text(T("আরও প্রশ্ন", "More questions")) }
     }
 }
