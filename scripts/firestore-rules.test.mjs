@@ -17,6 +17,15 @@ import {
 
 const projectId = "demo-lifepilot";
 const rules = await readFile(new URL("../firestore.rules", import.meta.url), "utf8");
+const indexConfig = JSON.parse(await readFile(new URL("../firestore.indexes.json", import.meta.url), "utf8"));
+const indexFields = new Map(indexConfig.indexes.map(index => [
+  index.collectionGroup,
+  index.fields.map(field => field.fieldPath)
+]));
+for (const collectionName of ["courses", "lessons", "exams", "subjects", "topics", "content_assets"]) {
+  assert.deepEqual(indexFields.get(collectionName), ["publicationStatus", "version"]);
+}
+assert.deepEqual(indexFields.get("questions"), ["publicationStatus", "reviewStatus", "version"]);
 const testEnv = await initializeTestEnvironment({ projectId, firestore: { rules } });
 
 try {
@@ -62,7 +71,7 @@ try {
     reviewStatus: "PUBLISHED"
   }));
 
-  console.log("Firestore security rules tests passed.");
+  console.log("Firestore security rules and catalogue index tests passed.");
 } finally {
   await testEnv.cleanup();
 }
