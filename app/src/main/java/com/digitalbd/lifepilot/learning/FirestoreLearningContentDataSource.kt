@@ -45,6 +45,19 @@ class FirestoreLearningContentDataSource(
         }
     }
 
+    override suspend fun getTopics(request: ContentPageRequest): ContentPage<LearningTopic> =
+        page("topics", request, emptyMap()) { document ->
+            LearningTopic(
+                id = document.id,
+                subjectId = document.requiredString("subjectId"),
+                parentTopicId = document.getString("parentTopicId"),
+                title = document.requiredString("title"),
+                order = document.requiredInt("order"),
+                languageCode = document.requiredString("languageCode"),
+                version = document.requiredInt("version")
+            )
+        }
+
     override suspend fun getExams(request: ContentPageRequest): ContentPage<CareerExam> =
         page("exams", request, emptyMap()) { document ->
             CareerExam(
