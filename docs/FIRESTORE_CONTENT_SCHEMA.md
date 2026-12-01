@@ -99,7 +99,7 @@ Binary files remain in static hosting/object storage, never in Firestore documen
 - Question queries must also filter by `reviewStatus == PUBLISHED`.
 - Sort by `version` ascending, then document ID ascending for stable pagination.
 - Page size is 1–100; the app defaults to 20.
-- Cursor is the last document ID from the previous page.
+- Cursor is an opaque, URL-safe token encoding the last document's `version` and document ID. Both values are required because the query orders by `version` and then document ID; the client must not treat the cursor as a bare document ID.
 - Incremental refresh may filter by `version > updatedAfterVersion`.
 - The app must handle missing/archived records, network errors and empty pages without inventing placeholder content.
 
