@@ -3,6 +3,7 @@ package com.digitalbd.lifepilot.learning
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CareerPracticeEngineTest {
@@ -45,7 +46,14 @@ class CareerPracticeEngineTest {
         }
     }
 
-    @Test fun verifiedPastQuestionRequiresProvenance() {
+    @Test fun verifiedPastQuestionRequiresExamIdentityAndProvenance() {
+        assertFalse(question("q1").copy(examId = null).isWellFormed())
         assertFalse(question("q1").copy(sourceLabel = null).isWellFormed())
+        assertFalse(question("q1").copy(examYear = null).isWellFormed())
+    }
+
+    @Test fun everyQuestionRequiresAnExplanation() {
+        assertFalse(question("q1").copy(explanation = "  ").isWellFormed())
+        assertTrue(question("q1").isWellFormed())
     }
 }
