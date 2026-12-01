@@ -12,6 +12,7 @@ import com.digitalbd.lifepilot.learning.QuestionAttemptEntity
 import com.digitalbd.lifepilot.learning.StudyBookmarkEntity
 import com.digitalbd.lifepilot.learning.StudyNoteEntity
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -115,7 +116,7 @@ class LearningMigrationAndBackupTest {
         ).addMigrations(LifePilotDatabase.MIGRATION_4_5).build()
         try {
             val dao = upgraded.lifePilotDao()
-            assertEquals("আগের সংরক্ষিত কাজ", dao.observeTasks().let { kotlinx.coroutines.flow.first(it) }.single().title)
+            assertEquals("আগের সংরক্ষিত কাজ", dao.observeTasks().first().single().title)
             assertEquals("আগের লক্ষ্য", dao.observeGoals().let { kotlinx.coroutines.flow.first(it) }.single().title)
             assertTrue(dao.observeLessonProgress().let { kotlinx.coroutines.flow.first(it) }.isEmpty())
             assertTrue(dao.observeStudyBookmarks().let { kotlinx.coroutines.flow.first(it) }.isEmpty())
@@ -134,7 +135,7 @@ class LearningMigrationAndBackupTest {
         dao.saveLessonProgress(LessonProgressEntity("lesson-1", "course-1", true, 240))
         dao.saveStudyBookmark(StudyBookmarkEntity("lesson-1", "lesson", "বাংলা পাঠ"))
         dao.saveStudyNote(StudyNoteEntity(contentId = "lesson-1", title = "নোট", body = "গুরুত্বপূর্ণ"))
-        dao.saveQuestionAttempt(QuestionAttemptEntity("question-1", 2, true))
+        dao.saveQuestionAttempt(QuestionAttemptEntity(questionId = "question-1", selectedOptionIndex = 2, isCorrect = true))
 
         val backup = LifePilotBackup.exportJson(database)
         val root = JSONObject(backup)
@@ -169,7 +170,7 @@ class LearningMigrationAndBackupTest {
 
         val restored = LifePilotBackup.restoreJson(database, root.toString())
         assertEquals(1, restored)
-        assertEquals("পুরোনো ব্যাকআপের কাজ", kotlinx.coroutines.flow.first(dao.observeTasks()).single().title)
+        assertEquals("পুরোনো ব্যাকআপের কাজ", dao.observeTasks().first().single().title)
         listOf("lesson_progress", "study_bookmarks", "study_notes", "question_attempts").forEach { table ->
             database.openHelper.readableDatabase.query("SELECT COUNT(*) FROM `$table`").use {
                 assertTrue(it.moveToFirst())
