@@ -13,6 +13,7 @@ data class ContentPageRequest(
 ) {
     init {
         require(pageSize in 1..100) { "Page size must be between 1 and 100." }
+        require(cursor == null || cursor.isNotBlank()) { "Cursor cannot be blank." }
         require(languageCode.isNotBlank()) { "Language code is required." }
         require(updatedAfterVersion == null || updatedAfterVersion >= 0) {
             "Content version cannot be negative."
@@ -28,6 +29,9 @@ data class ContentPage<T>(
 ) {
     init {
         require(contentVersion >= 0) { "Content version cannot be negative." }
+        require(nextCursor == null || nextCursor.isNotBlank()) {
+            "Next cursor cannot be blank."
+        }
         require(hasMore == (nextCursor != null)) {
             "A next cursor must be present exactly when another page exists."
         }
