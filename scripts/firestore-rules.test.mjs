@@ -23,9 +23,9 @@ const indexFields = new Map(indexConfig.indexes.map(index => [
   index.fields.map(field => field.fieldPath)
 ]));
 for (const collectionName of ["courses", "lessons", "exams", "subjects", "topics", "content_assets"]) {
-  assert.deepEqual(indexFields.get(collectionName), ["publicationStatus", "version"]);
+  assert.deepEqual(indexFields.get(collectionName), ["publicationStatus", "languageCode", "version"]);
 }
-assert.deepEqual(indexFields.get("questions"), ["publicationStatus", "reviewStatus", "version"]);
+assert.deepEqual(indexFields.get("questions"), ["publicationStatus", "reviewStatus", "languageCode", "topicId", "version"]);
 const testEnv = await initializeTestEnvironment({ projectId, firestore: { rules } });
 
 try {
