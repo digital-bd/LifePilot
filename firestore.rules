@@ -1,12 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Replace this placeholder with the exact verified Firebase Auth admin email.
-    // No user profile field or client-side flag can grant administrator access.
+    // Only the verified Firebase Authentication account below is an administrator.
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email in ['replace-with-admin-email@example.com'];
+        && request.auth.token.email in ['muhitulislam384@gmail.com'];
     }
 
     function isOwner(userId) {
