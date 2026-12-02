@@ -5,10 +5,10 @@ Provide an authenticated, in-app administration area for the Learning & Career P
 
 ## Security boundary (non-negotiable)
 - The Android app must never contain a service-account key, Admin SDK credential, API secret, or hard-coded administrator password.
-- Admin visibility is driven by a Firebase Authentication custom claim: `admin == true`.
-- Firestore rules must check the verified custom claim for every privileged write. A user profile field or client-side boolean is never an authorization source.
-- Ordinary users may read only records with `publicationStatus == PUBLISHED`; questions additionally require `reviewStatus == PUBLISHED`.
-- Admin writes and destructive deletes should go through a trusted server-side publisher (Cloud Functions / Admin SDK) or equivalent authenticated privileged backend. Do not loosen Firestore rules to allow arbitrary client writes.
+- This release targets the Firebase Spark (no-cost) plan. It must not enable billing, deploy Cloud Functions, or require an Admin SDK service account.
+- Admin authorization uses an explicit allowlist of verified Firebase Authentication email addresses in `firestore.rules` and the Android admin panel. Replace the same placeholder email in both files before use. A profile field or client-only flag cannot grant access.
+- Firestore Rules are the security boundary for every direct Android Firestore read/write. Ordinary users may read only records with `publicationStatus == PUBLISHED`; questions additionally require `reviewStatus == PUBLISHED`.
+- Direct client writes are restricted by Firestore Rules and validated before save. This is a no-cost trade-off: privileged server-side transaction guarantees are not available in this configuration. Never add arbitrary client writes or credentials.
 - Keep an audit trail for create, edit, review, publish, archive, and delete actions: actor UID, timestamp, action, collection, document ID, previous/new version, and reason.
 - Require a confirmation step for permanent deletion. Prefer archive/soft-delete first.
 
@@ -43,8 +43,13 @@ A reviewer may move a draft to `REJECTED` with a reason. Only an authorized publ
 - Admin can bulk-select DEMO records and archive/delete them after replacement content is reviewed.
 - Seed script must be idempotent: deterministic document IDs, create only if absent, and never overwrite an administrator's edits.
 
+## Free-plan setup
+- Set the same real, verified administrator email in `firestore.rules` and `LearningAdminPanel.kt`; the placeholder intentionally grants no real user access.
+- Keep Cloud Functions out of `firebase.json` and the Android dependency graph. Do not switch the Firebase project to Blaze or attach billing for this release.
+- The seed JSON is a starter-data reference. It is not automatically imported into the live Firestore project by this code yet; the admin seed/import workflow remains a release task.
+
 ## Release gates
-- Verify admin and non-admin custom-claim behavior in Firebase Emulator tests.
+- Verify allowlisted and non-allowlisted email behavior in Firebase Emulator tests.
 - Verify public users cannot write, publish, or delete.
 - Verify admin cannot bypass question validation or review requirements.
 - Verify DEMO labels appear in the app.
