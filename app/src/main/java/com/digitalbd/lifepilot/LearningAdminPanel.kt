@@ -46,7 +46,6 @@ internal fun LearningAdminPanel() {
     val functions = remember { FirebaseFunctions.getInstance() }
 
     fun loadRecords() {
-        if (busy) return
         busy = true; message = null
         scope.launch {
             try {
@@ -72,7 +71,7 @@ internal fun LearningAdminPanel() {
         Text("Admin Panel", style = MaterialTheme.typography.titleLarge)
         when (authorized) {
             null -> Text("অ্যাডমিন অনুমতি যাচাই হচ্ছে…")
-            false -> Text("এই অংশটি শুধু অনুমোদিত অ্যাডমিনের জন্য।", color = MaterialTheme.colorScheme.error)
+            false -> Unit
             true -> {
                 Text("কনটেন্ট বিভাগ নির্বাচন করুন। প্রকাশিত কনটেন্ট সম্পাদনায় সতর্ক থাকুন; স্থায়ী মুছে ফেলার আগে আর্কাইভ করুন।")
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -99,6 +98,7 @@ internal fun LearningAdminPanel() {
                                     mapOf("collection" to selectedCollection, "id" to recordId.trim(), "content" to parsed)
                                 ).await()
                                 message = "কনটেন্ট সংরক্ষণ হয়েছে।"
+                                busy = false
                                 loadRecords()
                             } catch (e: Exception) { message = "সংরক্ষণ ব্যর্থ: ${e.message}" }
                             finally { busy = false }
@@ -125,7 +125,7 @@ internal fun LearningAdminPanel() {
                                             busy = true
                                             try {
                                                 functions.getHttpsCallable("adminArchiveOrDeleteContent").call(mapOf("collection" to selectedCollection, "id" to id, "action" to "ARCHIVE")).await()
-                                                message = "রেকর্ড আর্কাইভ হয়েছে।"; loadRecords()
+                                                message = "রেকর্ড আর্কাইভ হয়েছে."; busy = false; loadRecords()
                                             } catch (e: Exception) { message = "আর্কাইভ ব্যর্থ: ${e.message}" }
                                             finally { busy = false }
                                         }
@@ -154,7 +154,7 @@ internal fun LearningAdminPanel() {
                             functions.getHttpsCallable("adminArchiveOrDeleteContent").call(
                                 mapOf("collection" to selectedCollection, "id" to id, "action" to "DELETE", "confirmId" to id)
                             ).await()
-                            message = "রেকর্ড মুছে ফেলা হয়েছে।"; loadRecords()
+                            message = "রেকর্ড মুছে ফেলা হয়েছে।"; busy = false; loadRecords()
                         } catch (e: Exception) { message = "মুছে ফেলা ব্যর্থ: ${e.message}" }
                         finally { busy = false }
                     }
