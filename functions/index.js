@@ -18,6 +18,16 @@ function cleanString(value, field, max = 300) {
   }
   return value.trim();
 }
+function toCallableValue(value) {
+  if (value === null || value === undefined) return value ?? null;
+  if (value && typeof value.toDate === "function") return value.toDate().toISOString();
+  if (Array.isArray(value)) return value.map(toCallableValue);
+  if (typeof value === "object") return Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, toCallableValue(child)])
+  );
+  return value;
+}
+
 function validateDocument(collection, data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new HttpsError("invalid-argument", "কনটেন্ট অবজেক্ট প্রয়োজন।");
   const common = ["languageCode", "publicationStatus", "contentOrigin", "version"];
@@ -42,7 +52,7 @@ export const adminListContent = onCall(async request => {
   const collection = cleanString(request.data?.collection, "collection", 40);
   if (!ALLOWED.has(collection)) throw new HttpsError("invalid-argument", "এই কনটেন্ট বিভাগ অনুমোদিত নয়।");
   const snap = await db.collection(collection).orderBy("version", "desc").limit(100).get();
-  return { items: snap.docs.map(d => ({ id: d.id, ...d.data() })) };
+  return { items: snap.docs.map(d => toCallableValue({ id: d.id, ...d.data() })) };
 });
 export const adminSaveContent = onCall(async request => {
   const uid = requireAdmin(request);
