@@ -4,7 +4,7 @@ import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebas
 import { collection, doc, getDoc, getDocs, query, setDoc, where, deleteDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 
 const projectId = "demo-lifepilot";
-const rules = await readFile(new URL("../firestore.rules", import.meta.url), "utf8");
+const rulesSource = await readFile(new URL("../firestore.rules", import.meta.url), "utf8");
 const indexConfig = JSON.parse(await readFile(new URL("../firestore.indexes.json", import.meta.url), "utf8"));
 const indexFields = new Map(indexConfig.indexes.map(index => [index.collectionGroup, index.fields.map(field => field.fieldPath)]));
 for (const collectionName of ["courses", "exams"]) assert.deepEqual(indexFields.get(collectionName), ["publicationStatus", "languageCode", "version"]);
@@ -14,6 +14,7 @@ assert.deepEqual(indexFields.get("lessons"), ["publicationStatus", "languageCode
 assert.deepEqual(indexFields.get("questions"), ["publicationStatus", "reviewStatus", "languageCode", "topicId", "version"]);
 
 const adminEmail = "admin@example.com";
+const rules = rulesSource.replace("replace-with-admin-email@example.com", adminEmail);
 const testEnv = await initializeTestEnvironment({ projectId, firestore: { rules } });
 const course = { title: "বাংলা ভিত্তি", level: "GENERAL", subject: "বাংলা", languageCode: "bn", publicationStatus: "PUBLISHED", contentOrigin: "DEMO", version: 1 };
 const question = { topicId: "topic-a", sourceType: "EDITORIAL_PRACTICE", stem: "ভাষার কাজ কী?", options: ["যোগাযোগ", "ঘুম"], correctOptionIndex: 0, explanation: "যোগাযোগের মাধ্যম।", reviewStatus: "APPROVED", difficulty: 1, languageCode: "bn", publicationStatus: "PUBLISHED", contentOrigin: "DEMO", version: 1 };
