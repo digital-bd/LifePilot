@@ -29,6 +29,12 @@ jobs:
       - name: Install Firestore rules test dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Install Cloud Functions dependencies
+        run: npm install --prefix functions --no-audit --no-fund
+
+      - name: Check Cloud Functions JavaScript syntax
+        run: node --check functions/index.js
+
       - name: Test Firestore security rules in Emulator
         run: npm run test:firestore-rules
 
