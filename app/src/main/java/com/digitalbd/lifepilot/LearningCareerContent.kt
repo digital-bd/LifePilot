@@ -72,6 +72,7 @@ internal fun LearningCareerContent(repository: LifePilotRepository) {
             }
         }
         item { OnlineCatalogueSection(catalogue) }
+        item { LearningAdminPanel() }
         item {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
