@@ -160,7 +160,7 @@ internal fun LearningAdminPanel() {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     TextButton(onClick = {
                                         recordId = id
-                                        jsonText = JSONObject(item.filterKeys { it != "id" }).toString(2)
+                                        jsonText = JSONObject(item.filterKeys { it !in setOf("id", "createdAt", "updatedAt", "publishedAt", "archivedAt", "createdBy", "updatedBy") }).toString(2)
                                     }) { Text("সম্পাদনা") }
                                     TextButton(onClick = {
                                         scope.launch {
