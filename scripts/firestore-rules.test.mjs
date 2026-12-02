@@ -14,7 +14,7 @@ assert.deepEqual(indexFields.get("lessons"), ["publicationStatus", "languageCode
 assert.deepEqual(indexFields.get("questions"), ["publicationStatus", "reviewStatus", "languageCode", "topicId", "version"]);
 
 const adminEmail = "admin@example.com";
-const rules = rulesSource.replace("replace-with-admin-email@example.com", adminEmail);
+const rules = rulesSource.replace("muhitulislam384@gmail.com", adminEmail);
 const testEnv = await initializeTestEnvironment({ projectId, firestore: { rules } });
 const course = { title: "বাংলা ভিত্তি", level: "GENERAL", subject: "বাংলা", languageCode: "bn", publicationStatus: "PUBLISHED", contentOrigin: "DEMO", version: 1 };
 const question = { topicId: "topic-a", sourceType: "EDITORIAL_PRACTICE", stem: "ভাষার কাজ কী?", options: ["যোগাযোগ", "ঘুম"], correctOptionIndex: 0, explanation: "যোগাযোগের মাধ্যম।", reviewStatus: "APPROVED", difficulty: 1, languageCode: "bn", publicationStatus: "PUBLISHED", contentOrigin: "DEMO", version: 1 };
