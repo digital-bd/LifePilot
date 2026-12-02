@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -150,8 +148,8 @@ internal fun LearningAdminPanel() {
                 }
                 message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
                 Text("রেকর্ডসমূহ (${records.size})", style = MaterialTheme.typography.titleMedium)
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(records, key = { it["id"]?.toString() ?: it.hashCode().toString() }) { item ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    records.forEach { item ->
                         val id = item["id"]?.toString().orEmpty()
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
