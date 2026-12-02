@@ -68,7 +68,7 @@ internal fun LearningAdminPanel() {
         }
     }
 
-    fun writeAudit(action: String, id: String, version: Any? = null) {
+    suspend fun writeAudit(action: String, id: String, version: Any? = null) {
         val user = auth.currentUser ?: error("সাইন ইন প্রয়োজন।")
         db.collection("admin_audit_logs").add(
             mapOf(
