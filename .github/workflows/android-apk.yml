@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: ["main", "feature/life-management-complete"]
   push:
-    branches: ["main", "feature/life-management-complete", "feature/learning-career-foundation"]
+    branches: ["main", "feature/life-management-complete", "feature/learning-career-foundation", "feature/learning-admin-content-management"]
   workflow_dispatch:
 
 jobs:
