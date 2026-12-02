@@ -23,7 +23,7 @@ service cloud.firestore {
     function isPublishedQuestion(data) {
       return isPublished(data)
         && data.keys().hasAll(['reviewStatus'])
-        && data.reviewStatus == 'PUBLISHED';
+        && data.reviewStatus in ['APPROVED', 'PUBLISHED'];
     }
 
     function validCommon(data) {
