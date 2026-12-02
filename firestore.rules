@@ -28,34 +28,44 @@ service cloud.firestore {
       }
     }
 
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    // Admins may inspect drafts and review queues. Public users see published records only.
+    match /admin_audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // Public catalogue: only explicitly published records are readable.
-    // All canonical content writes remain server/editor-workflow only.
+    // Privileged writes go through callable Cloud Functions using Admin SDK.
     match /courses/{contentId} {
-      allow get, list: if isPublished(resource.data);
+      allow get, list: if isAdmin() || isPublished(resource.data);
       allow create, update, delete: if false;
     }
     match /lessons/{contentId} {
-      allow get, list: if isPublished(resource.data);
+      allow get, list: if isAdmin() || isPublished(resource.data);
       allow create, update, delete: if false;
     }
     match /exams/{contentId} {
-      allow get, list: if isPublished(resource.data);
+      allow get, list: if isAdmin() || isPublished(resource.data);
       allow create, update, delete: if false;
     }
     match /subjects/{contentId} {
-      allow get, list: if isPublished(resource.data);
+      allow get, list: if isAdmin() || isPublished(resource.data);
       allow create, update, delete: if false;
     }
     match /topics/{contentId} {
-      allow get, list: if isPublished(resource.data);
+      allow get, list: if isAdmin() || isPublished(resource.data);
       allow create, update, delete: if false;
     }
     match /content_assets/{contentId} {
-      allow get, list: if isPublished(resource.data);
+      allow get, list: if isAdmin() || isPublished(resource.data);
       allow create, update, delete: if false;
     }
     match /questions/{contentId} {
-      allow get, list: if isPublishedQuestion(resource.data);
+      allow get, list: if isAdmin() || isPublishedQuestion(resource.data);
       allow create, update, delete: if false;
     }
 
