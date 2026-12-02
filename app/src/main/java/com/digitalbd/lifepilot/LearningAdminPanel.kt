@@ -32,7 +32,7 @@ import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
 
-private const val LEARNING_ADMIN_EMAIL = "replace-with-admin-email@example.com"
+private const val LEARNING_ADMIN_EMAIL = "muhitulislam384@gmail.com"
 private val adminCollections = listOf("courses", "lessons", "exams", "subjects", "topics", "questions", "content_assets")
 
 @Composable
