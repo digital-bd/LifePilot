@@ -77,7 +77,7 @@ class FirestoreLearningContentDataSource(
         return page(
             collection = "questions",
             request = request,
-            filters = mapOf("topicId" to topicId, "reviewStatus" to "PUBLISHED")
+            filters = mapOf("topicId" to topicId, "reviewStatus" to listOf("APPROVED", "PUBLISHED"))
         ) { document ->
             val sourceType = enumValueOf<QuestionSourceType>(
                 document.requiredString("sourceType")
