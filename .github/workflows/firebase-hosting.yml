@@ -1,4 +1,5 @@
 name: Deploy LifePilot Public Library
+# Manual dispatch is available after this workflow is added to the default branch; feature-branch pushes can deploy.
 
 on:
   workflow_dispatch:
