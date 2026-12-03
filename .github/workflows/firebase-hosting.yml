@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/learning-career-foundation
+      - feature/learning-admin-content-management
     paths:
       - "public/**"
       - "firebase.json"
@@ -27,6 +28,18 @@ jobs:
             echo "::error::A public asset exceeds the 25 MB repository review threshold."
             exit 1
           fi
+
+      - name: Validate admin dashboard JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("public/admin/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          assert len(scripts) == 1, "Expected exactly one module script"
+          Path("/tmp/lifepilot-admin-check.mjs").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/lifepilot-admin-check.mjs
 
       - name: Check Firebase deployment configuration
         id: config
