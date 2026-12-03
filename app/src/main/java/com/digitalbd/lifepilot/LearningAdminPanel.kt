@@ -89,6 +89,7 @@ internal fun LearningAdminPanel() {
         } catch (_: Exception) { false }
     }
 
+    if (authorized == true) {
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Admin Panel", style = MaterialTheme.typography.titleLarge)
         when (authorized) {
@@ -206,6 +207,7 @@ internal fun LearningAdminPanel() {
             },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("বাতিল") } }
         )
+    }
     }
 }
 
