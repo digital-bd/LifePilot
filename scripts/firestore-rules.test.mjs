@@ -9,7 +9,9 @@ const indexConfig = JSON.parse(await readFile(new URL("../firestore.indexes.json
 const indexFields = new Map(indexConfig.indexes.map(index => [index.collectionGroup, index.fields.map(field => field.fieldPath)]));
 for (const collectionName of ["courses", "exams"]) assert.deepEqual(indexFields.get(collectionName), ["publicationStatus", "languageCode", "version"]);
 for (const collectionName of ["subjects", "content_assets"]) assert.deepEqual(indexFields.get(collectionName), ["publicationStatus", "version"]);
-assert.deepEqual(indexFields.get("topics"), ["publicationStatus", "languageCode", "version"]);
+const topicIndexes = indexConfig.indexes.filter(index => index.collectionGroup === "topics").map(index => index.fields.map(field => field.fieldPath));
+assert(topicIndexes.some(fields => JSON.stringify(fields) === JSON.stringify(["publicationStatus", "languageCode", "version"])));
+assert(topicIndexes.some(fields => JSON.stringify(fields) === JSON.stringify(["languageCode", "publicationStatus", "version"])));
 assert.deepEqual(indexFields.get("lessons"), ["publicationStatus", "languageCode", "courseId", "version"]);
 assert.deepEqual(indexFields.get("questions"), ["publicationStatus", "reviewStatus", "languageCode", "topicId", "version"]);
 
