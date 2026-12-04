@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "warning": "DEMO CONTENT ONLY. Not official past questions, official syllabus, or recruitment advice.",
+  "records": {
+    "courses": [
+      {
+        "id": "demo_bn_foundation_01",
+        "title": "বাংলা ভাষা ও ব্যাকরণ: প্রাথমিক পরিচিতি",
+        "level": "GENERAL",
+        "subject": "বাংলা",
+        "description": "বাংলা ভাষা, বর্ণ, শব্দ ও বাক্যের প্রাথমিক ধারণা।",
+        "languageCode": "bn",
+        "publicationStatus": "PUBLISHED",
+        "contentOrigin": "DEMO",
+        "version": 1
+      },
+      {
+        "id": "demo_gk_foundation_01",
+        "title": "সাধারণ জ্ঞান: প্রস্তুতির ভিত্তি",
+        "level": "GENERAL",
+        "subject": "সাধারণ জ্ঞান",
+        "description": "সাধারণ জ্ঞান পড়ার বিষয়ভিত্তিক পরিকল্পনার নমুনা কোর্স।",
+        "languageCode": "bn",
+        "publicationStatus": "PUBLISHED",
+        "contentOrigin": "DEMO",
+        "version": 1
+      }
+    ],
+    "exams": [
+      {
+        "id": "demo_govt_grade_10_20",
+        "name": "সরকারি চাকরি প্রস্তুতি (১০ম–২০তম গ্রেড)",
+        "category": "GOVERNMENT_JOB",
+        "gradeRange": "10-20",
+        "syllabusVersion": "DEMO-1",
+        "languageCode": "bn",
+        "publicationStatus": "PUBLISHED",
+        "contentOrigin": "DEMO",
+        "version": 1
+      },
+      {
+        "id": "demo_bcs_foundation",
+        "name": "বিসিএস প্রস্তুতি: প্রাথমিক অনুশীলন",
+        "category": "BCS",
+        "gradeRange": null,
+        "syllabusVersion": "DEMO-1",
+        "languageCode": "bn",
+        "publicationStatus": "PUBLISHED",
+        "contentOrigin": "DEMO",
+        "version": 1
+      }
+    ],
+    "subjects": [
+      {
+        "id": "demo_subject_bangla",
+        "name": "বাংলা",
+        "languageCode": "bn",
+        "publicationStatus": "PUBLISHED",
+        "contentOrigin": "DEMO",
+        "version": 1
+      },
+      {
+        "id": "demo_subject_general_knowledge",
+        "name": "সাধারণ জ্ঞান",
+        "languageCode": "bn",
+        "publicationStatus": "PUBLISHED",
+        "contentOrigin": "DEMO",
+        "version": 1
+      }
+    ],
+    "topics": [
+      {
+        "id": "demo_topic_bangla_language",
+        "subjectId": "demo_subject_bangla",
+        "parentTopicId": null,
+        "title": "ভাষা ও ব্যাকরণের প্রাথমিক ধারণা",
+        "order": 1,
+        "languageCode": "bn",
+        "publicationStatus": "PUBLISHED",
+        "contentOrigin": "DEMO",
+        "version": 1
+      },
+      {
+        "id": "demo_topic_general_knowledge",
+        "subjectId": "demo_subject_general_knowledge",
+        "parentTopicId": null,
+        "title": "সাধারণ জ্ঞানের মৌলিক ধারণা",
+        "order": 1,
+        "languageCode": "bn",
+        "publicationStatus": "PUBLISHED",
+        "contentOrigin": "DEMO",
+        "version": 1
+      }
+    ],
+    "questions": [
+      {
+        "id": "demo_question_bangla_001",
+        "topicId": "demo_topic_bangla_language",
+        "examId": null,
+        "sourceType": "EDITORIAL_PRACTICE",
+        "sourceLabel": "LifePilot ডেমো অনুশীলন",
+        "examYear": null,
+        "stem": "ভাষার প্রধান কাজ কোনটি?",
+        "options": ["ভাবের আদান-প্রদান", "শুধু লেখা তৈরি", "শুধু বিনোদন", "শুধু তথ্য মুখস্থ করা"],
+        "correctOptionIndex": 0,
+        "explanation": "ভাষার মাধ্যমে মানুষ মনের ভাব, তথ্য ও অনুভূতি প্রকাশ এবং আদান-প্রদান করে।",
+        "difficulty": 1,
+        "languageCode": "bn",
+        "reviewStatus": "PUBLISHED",
+        "publicationStatus": "PUBLISHED",
+        "contentOrigin": "DEMO",
+        "sourceReferences": [],
+        "version": 1
+      },
+      {
+        "id": "demo_question_math_001",
+        "topicId": "demo_topic_general_knowledge",
+        "examId": null,
+        "sourceType": "EDITORIAL_PRACTICE",
+        "sourceLabel": "LifePilot ডেমো অনুশীলন",
+        "examYear": null,
+        "stem": "২০০-এর ২৫ শতাংশ কত?",
+        "options": ["২৫", "৪০", "৫০", "৭৫"],
+        "correctOptionIndex": 2,
+        "explanation": "২০০ × ২৫ ÷ ১০০ = ৫০।",
+        "difficulty": 1,
+        "languageCode": "bn",
+        "reviewStatus": "PUBLISHED",
+        "publicationStatus": "PUBLISHED",
+        "contentOrigin": "DEMO",
+        "sourceReferences": [],
+        "version": 1
+      }
+    ],
+    "lessons": [
+      {
+        "id": "demo_lesson_bn_001",
+        "courseId": "demo_bn_foundation_01",
+        "title": "ভাষা কী?",
+        "body": "ভাষা হলো মানুষের মনের ভাব প্রকাশ ও যোগাযোগের একটি প্রধান মাধ্যম। এটি একটি প্রাথমিক ডেমো পাঠ; প্রকাশের আগে সম্পাদকীয়ভাবে যাচাই করুন।",
+        "contentReference": "inline:demo_lesson_bn_001",
+        "order": 1,
+        "languageCode": "bn",
+        "publicationStatus": "PUBLISHED",
+        "contentOrigin": "DEMO",
+        "version": 1
+      }
+    ],
+    "content_assets": []
+  }
+}

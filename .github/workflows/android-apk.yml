@@ -1,64 +1,58 @@
-
 name: Build LifePilot APK
 
 on:
   pull_request:
-    branches: ["main"]
+    branches: ["main", "feature/life-management-complete"]
   push:
-    branches: ["main"]
+    branches: ["main", "feature/life-management-complete", "feature/learning-career-foundation", "feature/learning-admin-content-management"]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
+      - name: Set up Node.js for Firestore rules tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Firestore rules test dependencies
+        run: npm install --no-audit --no-fund
+      - name: Test Firestore security rules in Emulator
+        run: npm run test:firestore-rules
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
           packages: "platform-tools"
-
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
-
       - name: Run unit tests
         run: gradle testDebugUnitTest --stacktrace
-
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace --info
-
-      - name: Check APK signing certificate
-        run: gradle :app:signingReport
-
       - name: Decode release keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > app/lifepilot-release.jks
           test -s app/lifepilot-release.jks
-
       - name: Build signed release APK
         env:
           RELEASE_KEYSTORE_FILE: app/lifepilot-release.jks
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
         run: gradle assembleRelease
-
       - name: Check release APK size
         run: |
           apk="app/build/outputs/apk/release/app-release.apk"
@@ -71,18 +65,15 @@ jobs:
           if [ "$size" -gt 9437184 ]; then
             echo "::warning::Release APK is above the 9 MB preferred target"
           fi
-
       - name: Verify release APK signature
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
-
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: LifePilot-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:

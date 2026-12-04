@@ -1,21 +1,110 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId && request.auth.token.email_verified == true;
+    // Only the verified Firebase Authentication account below is an administrator.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['muhitulislam384@gmail.com'];
     }
 
-    // Each account can access only its own profile and future per-user sync data.
+    function isOwner(userId) {
+      return request.auth != null
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isPublished(data) {
+      return data.keys().hasAll(['publicationStatus'])
+        && data.publicationStatus == 'PUBLISHED';
+    }
+
+    function isPublishedQuestion(data) {
+      return isPublished(data)
+        && data.keys().hasAll(['reviewStatus'])
+        && data.reviewStatus in ['APPROVED', 'PUBLISHED'];
+    }
+
+    function validCommon(data) {
+      return data.keys().hasAll(['languageCode', 'publicationStatus', 'contentOrigin', 'version'])
+        && data.languageCode in ['bn', 'en']
+        && data.publicationStatus in ['DRAFT', 'NEEDS_REVIEW', 'APPROVED', 'PUBLISHED', 'REJECTED', 'ARCHIVED']
+        && data.contentOrigin in ['DEMO', 'EDITORIAL', 'VERIFIED_SOURCE']
+        && data.version is int && data.version >= 1;
+    }
+
+    function validQuestion(data) {
+      return validCommon(data)
+        && data.keys().hasAll(['topicId', 'sourceType', 'stem', 'options', 'correctOptionIndex', 'explanation', 'reviewStatus', 'difficulty'])
+        && data.sourceType in ['VERIFIED_PAST_QUESTION', 'EDITORIAL_PRACTICE', 'AI_GENERATED']
+        && data.options is list && data.options.size() >= 2
+        && data.correctOptionIndex is int
+        && data.correctOptionIndex >= 0
+        && data.correctOptionIndex < data.options.size()
+        && data.reviewStatus in ['DRAFT', 'NEEDS_REVIEW', 'APPROVED', 'PUBLISHED', 'REJECTED']
+        && !(data.contentOrigin == 'DEMO' && data.sourceType == 'VERIFIED_PAST_QUESTION')
+        && !(data.publicationStatus == 'PUBLISHED' && data.reviewStatus != 'APPROVED' && data.reviewStatus != 'PUBLISHED');
+    }
+
     match /users/{userId} {
       allow read, create, update: if isOwner(userId);
       allow delete: if false;
-
       match /{document=**} {
         allow read, write: if isOwner(userId);
       }
     }
 
-    // Deny access to all other paths unless an explicit rule is added later.
+    match /admin_audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll(['actorUid', 'actorEmail', 'action', 'collection', 'documentId', 'timestamp'])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorEmail == request.auth.token.email
+        && request.resource.data.timestamp == request.time
+        && request.resource.data.action in ['CREATE', 'UPDATE', 'ARCHIVE', 'DELETE', 'SEED'];
+      allow update, delete: if false;
+    }
+
+    function adminContentAccess() {
+      return isAdmin();
+    }
+
+    match /courses/{id} {
+      allow read: if isAdmin() || isPublished(resource.data);
+      allow create, update: if adminContentAccess() && validCommon(request.resource.data);
+      allow delete: if adminContentAccess();
+    }
+    match /lessons/{id} {
+      allow read: if isAdmin() || isPublished(resource.data);
+      allow create, update: if adminContentAccess() && validCommon(request.resource.data);
+      allow delete: if adminContentAccess();
+    }
+    match /exams/{id} {
+      allow read: if isAdmin() || isPublished(resource.data);
+      allow create, update: if adminContentAccess() && validCommon(request.resource.data);
+      allow delete: if adminContentAccess();
+    }
+    match /subjects/{id} {
+      allow read: if isAdmin() || isPublished(resource.data);
+      allow create, update: if adminContentAccess() && validCommon(request.resource.data);
+      allow delete: if adminContentAccess();
+    }
+    match /topics/{id} {
+      allow read: if isAdmin() || isPublished(resource.data);
+      allow create, update: if adminContentAccess() && validCommon(request.resource.data);
+      allow delete: if adminContentAccess();
+    }
+    match /content_assets/{id} {
+      allow read: if isAdmin() || isPublished(resource.data);
+      allow create, update: if adminContentAccess() && validCommon(request.resource.data);
+      allow delete: if adminContentAccess();
+    }
+    match /questions/{id} {
+      allow read: if isAdmin() || isPublishedQuestion(resource.data);
+      allow create, update: if isAdmin() && validQuestion(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

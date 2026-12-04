@@ -16,14 +16,15 @@ object LifePilotBackup {
     private val tables = listOf(
         "tasks", "goals", "planner_items", "habits", "habit_logs",
         "journal_entries", "focus_sessions", "user_profile", "milestones",
-        "routines", "routine_logs", "reminders", "daily_reviews", "app_settings"
+        "routines", "routine_logs", "reminders", "daily_reviews", "app_settings",
+        "lesson_progress", "study_bookmarks", "study_notes", "question_attempts"
     )
 
     suspend fun exportJson(database: LifePilotDatabase): String {
         val root = database.withTransaction {
             val backup = JSONObject()
                 .put("format", "LifePilotBackup")
-                .put("version", 2)
+                .put("version", 3)
                 .put("createdAt", System.currentTimeMillis())
             val data = JSONObject()
             val db = database.openHelper.readableDatabase
@@ -63,7 +64,6 @@ object LifePilotBackup {
     suspend fun restore(context: Context, database: LifePilotDatabase, uri: Uri): Int {
         val input = context.contentResolver.openInputStream(uri)
             ?: throw IOException("নির্বাচিত ফাইলটি পড়া যাচ্ছে না")
-        val maxBackupBytes = 50L * 1024L * 1024L
         val bytes = ByteArrayOutputStream()
         input.use { stream ->
             val buffer = ByteArray(8 * 1024)
@@ -72,7 +72,7 @@ object LifePilotBackup {
                 val count = stream.read(buffer)
                 if (count < 0) break
                 total += count
-                if (total > maxBackupBytes) throw IOException("ব্যাকআপ ফাইল ৫০ MB-এর বেশি; ছোট ফাইল নির্বাচন করুন")
+                if (total > 50L * 1024L * 1024L) throw IOException("ব্যাকআপ ফাইল ৫০ MB-এর বেশি; ছোট ফাইল নির্বাচন করুন")
                 bytes.write(buffer, 0, count)
             }
         }
@@ -80,27 +80,24 @@ object LifePilotBackup {
     }
 
     suspend fun restoreJson(database: LifePilotDatabase, json: String): Int {
-        if (json.toByteArray(Charsets.UTF_8).size > 50L * 1024L * 1024L) {
-            throw IOException("ব্যাকআপ ফাইল ৫০ MB-এর বেশি")
-        }
-        val root = runCatching { JSONObject(json) }
-            .getOrElse { throw IOException("ব্যাকআপ ফাইলটি সঠিক JSON নয়") }
+        if (json.toByteArray(Charsets.UTF_8).size > 50L * 1024L * 1024L) throw IOException("ব্যাকআপ ফাইল ৫০ MB-এর বেশি")
+        val root = runCatching { JSONObject(json) }.getOrElse { throw IOException("ব্যাকআপ ফাইলটি সঠিক JSON নয়") }
         val backupVersion = root.optInt("version", -1)
-        if (root.optString("format") != "LifePilotBackup" || backupVersion !in 1..2) {
+        if (root.optString("format") != "LifePilotBackup" || backupVersion !in 1..3) {
             throw IOException("এটি সমর্থিত LifePilot ব্যাকআপ ফাইল নয়")
         }
-        val data = root.optJSONObject("tables")
-            ?: throw IOException("ব্যাকআপে প্রয়োজনীয় তথ্য নেই")
-        if (backupVersion == 1 && data.optJSONArray("routine_logs") == null) {
-            data.put("routine_logs", JSONArray())
-        }
-        for (table in tables) {
-            if (data.optJSONArray(table) == null) {
-                throw IOException("ব্যাকআপ অসম্পূর্ণ: $table টেবিল পাওয়া যায়নি")
+        val data = root.optJSONObject("tables") ?: throw IOException("ব্যাকআপে প্রয়োজনীয় তথ্য নেই")
+        if (backupVersion < 2 && data.optJSONArray("routine_logs") == null) data.put("routine_logs", JSONArray())
+        if (backupVersion < 3) {
+            listOf("lesson_progress", "study_bookmarks", "study_notes", "question_attempts").forEach {
+                if (data.optJSONArray(it) == null) data.put(it, JSONArray())
             }
         }
+        for (table in tables) {
+            if (data.optJSONArray(table) == null) throw IOException("ব্যাকআপ অসম্পূর্ণ: $table টেবিল পাওয়া যায়নি")
+        }
 
-        // Validate every row and column before touching the current database.
+        // Validate all tables and rows before modifying the current database.
         val readableDb = database.openHelper.readableDatabase
         for (table in tables) {
             val allowed = mutableSetOf<String>()
