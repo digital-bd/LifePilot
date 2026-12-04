@@ -59,7 +59,7 @@ footer{text-align:center;color:#728195;font-size:12px;padding:10px 16px 30px}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import {getFirestore,collection,getDocs,doc,getDoc,setDoc,addDoc,deleteDoc,query,orderBy,limit,serverTimestamp,where} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import {getFirestore,collection,getDocs,doc,getDoc,setDoc,addDoc,deleteDoc,query,orderBy,limit,serverTimestamp,where,writeBatch} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const ADMIN_EMAIL="muhitulislam384@gmail.com";
 const COLLECTIONS=["courses","subjects","topics","lessons","exams","questions","content_assets"];
 const $=id=>document.getElementById(id);let app=null,auth=null,db=null,currentUser=null,selected="courses",rows=[];
@@ -87,7 +87,50 @@ $("signOutBtn").addEventListener("click",()=>signOut(auth));$("refreshBtn").addE
 $("saveBtn").addEventListener("click",()=>save("save"));$("publishBtn").addEventListener("click",()=>{if(confirm("এই রেকর্ডটি এখনই প্রকাশ করবেন?"))save("publish")});$("archiveBtn").addEventListener("click",()=>{if(confirm("রেকর্ডটি আর্কাইভ করবেন?"))save("archive")});
 $("deleteBtn").addEventListener("click",async()=>{const id=$("docId").value.trim();if(!id||!confirm("সতর্কতা: স্থায়ীভাবে মুছে ফেলবেন?"))return;try{await deleteDoc(doc(db,selected,id));await audit("DELETE",id);clearEditor();await loadRecords();toast("রেকর্ড স্থায়ীভাবে মুছে ফেলা হয়েছে।")}catch(e){message("editorMessage","মুছতে ব্যর্থ: "+e.message,"bad")}});
 $("exportBtn").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(rows,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=selected+"-export.json";a.click();URL.revokeObjectURL(a.href)});
-$("importBtn").addEventListener("click",async()=>{try{const arr=JSON.parse($("bulkJson").value);if(!Array.isArray(arr)||!arr.length||arr.length>200)throw Error("১ থেকে ২০০টি JSON object-এর array দিন।");for(const d of arr){if(!d.id||String(d.id).includes("/"))throw Error("প্রতিটি রেকর্ডে বৈধ id প্রয়োজন।");validate(selected,d)}let done=0;for(const d of arr){const id=String(d.id),payload={...d};delete payload.id;payload.updatedAt=serverTimestamp();payload.updatedBy=currentUser.uid;const ref=doc(db,selected,id),old=await getDoc(ref);if(!old.exists()){payload.createdAt=serverTimestamp();payload.createdBy=currentUser.uid}await setDoc(ref,payload);done++}await audit("SEED","bulk-import",{newVersion:done});message("bulkMessage",done+"টি রেকর্ড Firestore-এ ইমপোর্ট হয়েছে।","good");await loadRecords()}catch(e){message("bulkMessage","Import ব্যর্থ: "+e.message,"bad")}});
+$("importBtn").addEventListener("click",async()=>{
+ try{
+  if(!currentUser)throw Error("লগইন প্রয়োজন।");
+  const arr=JSON.parse($("bulkJson").value);
+  if(!Array.isArray(arr)||!arr.length||arr.length>200)throw Error("১ থেকে ২০০টি JSON object-এর array দিন।");
+  const seen=new Set(),ids=[];
+  for(const d of arr){
+   if(!d||typeof d!=="object"||Array.isArray(d))throw Error("প্রতিটি রেকর্ড JSON object হতে হবে।");
+   if(typeof d.id!=="string"||!d.id.trim()||d.id.includes("/")||d.id.trim()!==d.id)throw Error("প্রতিটি রেকর্ডে slash-বিহীন, ফাঁকবিহীন বৈধ string id প্রয়োজন।");
+   const id=d.id;
+   if(seen.has(id))throw Error("একই Import তালিকায় Duplicate ID পাওয়া গেছে: "+id+"। কোনো রেকর্ড ইমপোর্ট করা হয়নি।");
+   seen.add(id);ids.push(id);validate(selected,d);
+  }
+  const refs=ids.map(id=>doc(db,selected,id));
+  const snapshots=await Promise.all(refs.map(ref=>getDoc(ref)));
+  const existing=snapshots.map((snap,i)=>snap.exists()?ids[i]:null).filter(Boolean);
+  if(existing.length){
+   const preview=existing.slice(0,10).join(", ")+(existing.length>10?" …সহ আরও "+(existing.length-10)+"টি":"");
+   if(!confirm("এই ID-গুলো Firestore-এ আগে থেকেই আছে ("+existing.length+"):\n"+preview+"\n\nচালিয়ে গেলে এগুলো নতুন JSON তথ্য দিয়ে আপডেট হবে। অন্য নতুন ID-গুলোও তৈরি হবে। সম্পূর্ণ Import অনুমোদন করবেন?"))throw Error("ব্যবহারকারী Overwrite অনুমোদন করেননি; কোনো পরিবর্তন করা হয়নি।");
+  }
+  const batch=writeBatch(db);let created=0,updated=0;
+  for(let i=0;i<arr.length;i++){
+   const d=arr[i],payload={...d};delete payload.id;
+   payload.updatedAt=serverTimestamp();payload.updatedBy=currentUser.uid;
+   if(snapshots[i].exists()){
+    const previous=snapshots[i].data();
+    if(previous.createdAt!==undefined)payload.createdAt=previous.createdAt;
+    else payload.createdAt=serverTimestamp();
+    if(previous.createdBy!==undefined)payload.createdBy=previous.createdBy;
+    else payload.createdBy=currentUser.uid;
+    updated++;
+   }else{
+    payload.createdAt=serverTimestamp();payload.createdBy=currentUser.uid;created++;
+   }
+   batch.set(refs[i],payload);
+  }
+  await batch.commit();
+  let auditWarning="";
+  try{await audit("SEED","bulk-import",{newVersion:arr.length,createdCount:created,updatedCount:updated})}
+  catch(e){auditWarning=" তবে Audit Log লেখা যায়নি: "+e.message}
+  message("bulkMessage",arr.length+"টি রেকর্ড ইমপোর্ট হয়েছে ("+created+"টি নতুন, "+updated+"টি আপডেট)।"+auditWarning,"good");
+  await loadRecords();
+ }catch(e){message("bulkMessage","Import ব্যর্থ: "+e.message,"bad")}
+});
 drawTabs();
 </script>
 </body></html>
